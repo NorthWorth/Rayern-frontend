@@ -289,9 +289,16 @@ export async function recordSignupIntent() {
 }
 
 /**
- * POST /visitors/visit with surface "app" — the application side of
- * the visit funnel (the landing page sends its own beacon with
- * surface "landing", so the two add up instead of overwriting).
+ * POST /visitors/visit — page-visit beacon for a first-party surface.
+ *
+ * `surface` selects which first-party surface sent the beacon:
+ *   "landing" — the Rayern app landing page (client/src/pages/LandingPage)
+ *   "app"     — the Rayern SPA (default; other app pages that fire a
+ *               visit beacon, if any)
+ *
+ * The two surfaces share one visitor-day row per visitor per UTC day, so
+ * a landing→app transition on the same day does not double-count the
+ * visit — but the FIRST beacon of the day wins the surface label.
  *
  * Contract:
  *   * at most ONE attempt per browser per UTC day — the server stores
@@ -303,7 +310,7 @@ export async function recordSignupIntent() {
  *     and written on success, a failing send never loops;
  *   * fire-and-forget: never throws, never blocks rendering.
  */
-export async function recordVisit() {
+export async function recordVisit(surface = 'app') {
   try {
     if (typeof localStorage === 'undefined') return
 
@@ -311,7 +318,7 @@ export async function recordVisit() {
 
     if (safeGet(localStorage, VISIT_BEACON_DAY_KEY) === today) return
 
-    const body = beaconBody('app')
+    const body = beaconBody(surface)
 
     // visitorId is required by the server (a beacon without one is a
     // misconfigured integrator and gets 400), so never send a payload
