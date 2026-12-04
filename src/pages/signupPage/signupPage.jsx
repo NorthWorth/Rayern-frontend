@@ -30,6 +30,8 @@ export default function SignupPage() {
     password: '',
     confirmPassword: '',
     workspaceName: '',
+    // Optional, never required: an empty value means "prefer not to say".
+    referralSource: '',
   })
 
   const [showPassword, setShowPassword] = useState({
@@ -161,6 +163,9 @@ export default function SignupPage() {
         email,
         password: form.password,
         workspaceName,
+        // Optional "How did you hear about Rayern?" answer. Omitted when the
+        // user skips it, so registration is never gated on this question.
+        ...(form.referralSource ? { referralSource: form.referralSource } : {}),
       })
 
       const destination =
@@ -425,6 +430,32 @@ export default function SignupPage() {
                     {fieldErrors.workspaceName}
                   </p>
                 )}
+              </div>
+
+              <div className={styles.field}>
+                <label htmlFor="referralSource">
+                  How did you hear about Rayern?
+                  <span className={styles.optional}>Optional</span>
+                </label>
+
+                <select
+                  id="referralSource"
+                  name="referralSource"
+                  value={form.referralSource}
+                  onChange={handleChange}
+                  disabled={isSubmitting}
+                >
+                  <option value="">Prefer not to say</option>
+                  <option value="x">X (Twitter)</option>
+                  <option value="whatsapp">WhatsApp</option>
+                  <option value="facebook">Facebook</option>
+                  <option value="instagram">Instagram</option>
+                  <option value="linkedin">LinkedIn</option>
+                  <option value="search">Search engine</option>
+                  <option value="friend_colleague">A friend or colleague</option>
+                  <option value="newsletter">Newsletter</option>
+                  <option value="other">Other</option>
+                </select>
               </div>
 
               <div className={styles.field}>

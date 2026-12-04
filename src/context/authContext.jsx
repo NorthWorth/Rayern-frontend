@@ -275,6 +275,7 @@ export function AuthProvider({ children }) {
     email,
     password,
     workspaceName,
+    referralSource,
   }) => {
     // First-party acquisition attribution (captured on entry).
     // Optional server-side: when null the payload simply omits it.
@@ -288,6 +289,8 @@ export function AuthProvider({ children }) {
         email,
         password,
         workspaceName,
+        // Optional self-reported source; omitted when the user skips it.
+        ...(referralSource ? { referralSource } : {}),
         ...(attribution ? { attribution } : {}),
       },
     )
