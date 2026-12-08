@@ -8,6 +8,7 @@ import { MeetingProvider } from '../../../context/meetingContext.jsx'
 import { NotificationProvider } from '../../../context/notificationContext.jsx'
 import { ProjectProvider } from '../../../context/projectContext.jsx'
 import { TaskProvider } from '../../../context/taskContext.jsx'
+import { FollowUpProvider } from '../../../context/followUpContext.jsx'
 
 function withProvider(content, Provider) {
   return <Provider>{content}</Provider>
@@ -25,6 +26,7 @@ export default function RouteDataProviders() {
   const isProjectProfile = pathname.startsWith('/projects/')
   const isTasks = pathname === '/tasks'
   const isTaskProfile = pathname.startsWith('/tasks/')
+  const isFollowUps = pathname === '/follow-ups'
   const isDocuments = pathname === '/documents'
   const isDeliverables = pathname === '/deliverables'
   const isReview = pathname.startsWith('/review/')
@@ -40,6 +42,10 @@ export default function RouteDataProviders() {
 
   if (isDashboard || isProjectProfile || isTasks || isTaskProfile) {
     content = withProvider(content, TaskProvider)
+  }
+
+  if (isFollowUps) {
+    content = withProvider(content, FollowUpProvider)
   }
 
   if (isDashboard || isProjects || isProjectProfile || isTasks || isTaskProfile || isDeliverables) {

@@ -36,6 +36,7 @@ const ResetPasswordPage = lazy(() => import('./pages/resetPasswordPage/resetPass
 const NotificationSettingsPage = lazy(() => import('./pages/notificationSettingsPage/notificationSettingsPage.jsx'))
 const AdminWaitlistPage = lazy(() => import('./pages/adminWaitlistPage/adminWaitlistPage.jsx'))
 const ActionCenterPage = lazy(() => import('./pages/actionCenterPage/actionCenterPage.jsx'))
+const FollowUpsPage = lazy(() => import('./pages/followUpsPage/followUpsPage.jsx'))
 
 import HomeRoute from './components/routing/homeRoute/homeRoute.jsx'
 
@@ -195,6 +196,11 @@ function App() {
         <Route
           path="/action-center"
           element={<ActionCenterPage />}
+        />
+
+        <Route
+          path="/follow-ups"
+          element={<FollowUpsPage />}
         />
 
         <Route
