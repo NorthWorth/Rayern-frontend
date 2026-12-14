@@ -1,47 +1,62 @@
-export const ACCESS_TOKEN_KEY = 'rayern_access_token'
-export const REFRESH_TOKEN_KEY = 'rayern_refresh_token'
+// Session storage keys.
+//
+// Bearer tokens are NOT stored in localStorage any more. The refresh
+// token lives in an httpOnly cookie set by the API; the access token
+// lives in memory in apiClient.js. What remains here:
+//
+//   * USER_KEY   non-secret display profile for fast first paint
+//   * the one-time cleanup of tokens written by older versions
+//   * the cross-tab session-expired event name
+
 export const USER_KEY = 'rayern_user'
 
 export const SESSION_EXPIRED_EVENT = 'rayern:session-expired'
 
-const LEGACY_SESSION_KEYS = {
-  klientbond_access_token: ACCESS_TOKEN_KEY,
-  klientbond_refresh_token: REFRESH_TOKEN_KEY,
+// Token keys written by earlier versions (Rayern and the pre-rebrand
+// KlientBond names). They are removed on load; the value is never read.
+export const LEGACY_TOKEN_KEYS = [
+  'rayern_access_token',
+  'rayern_refresh_token',
+  'klientbond_access_token',
+  'klientbond_refresh_token',
+]
+
+const LEGACY_USER_KEYS = {
   klientbond_user: USER_KEY,
 }
 
-// One-time rebrand migration: sessions persisted under the
-// previous KlientBond keys are copied to the Rayern keys and
-// the old entries are removed, so existing users stay signed
-// in. Safe to run repeatedly — values are never overwritten
-// and nothing is logged.
+export function clearStoredTokens() {
+  if (typeof localStorage === 'undefined') {
+    return
+  }
+
+  for (const key of LEGACY_TOKEN_KEYS) {
+    localStorage.removeItem(key)
+  }
+}
+
+// Removes any token left by an older build and copies the legacy user
+// profile forward. Safe to run on every load.
 export function migrateLegacySessionKeys() {
   if (typeof localStorage === 'undefined') {
     return
   }
 
-  Object.entries(
-    LEGACY_SESSION_KEYS,
-  ).forEach(([legacyKey, currentKey]) => {
-    const legacyValue = localStorage.getItem(
-      legacyKey,
-    )
+  clearStoredTokens()
 
-    if (legacyValue === null) {
-      return
-    }
+  Object.entries(LEGACY_USER_KEYS).forEach(
+    ([legacyKey, currentKey]) => {
+      const legacyValue = localStorage.getItem(legacyKey)
 
-    const currentValue = localStorage.getItem(
-      currentKey,
-    )
+      if (legacyValue === null) {
+        return
+      }
 
-    if (currentValue === null) {
-      localStorage.setItem(
-        currentKey,
-        legacyValue,
-      )
-    }
+      if (localStorage.getItem(currentKey) === null) {
+        localStorage.setItem(currentKey, legacyValue)
+      }
 
-    localStorage.removeItem(legacyKey)
-  })
+      localStorage.removeItem(legacyKey)
+    },
+  )
 }

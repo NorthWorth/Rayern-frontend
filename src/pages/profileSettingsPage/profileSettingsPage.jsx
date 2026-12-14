@@ -14,6 +14,7 @@ const EMPTY_FORM = {
   lastName: '',
   email: '',
   phone: '',
+  role: '',
   timezone: 'Africa/Lagos',
 }
 
@@ -30,6 +31,11 @@ export default function ProfileSettingsPage() {
 
   const [isSigningOut, setIsSigningOut] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
+  const [isSendingVerification, setIsSendingVerification] =
+    useState(false)
+  const [isExporting, setIsExporting] = useState(false)
+  const [exportError, setExportError] = useState('')
+  const [formErrors, setFormErrors] = useState({})
 
   const [form, setForm] = useState(() => ({
     ...EMPTY_FORM,
@@ -52,8 +58,11 @@ export default function ProfileSettingsPage() {
 
     let active = true
 
+    // /profile is the authoritative account record: it includes the
+    // optional settings fields (phone, role, timezone) that the
+    // session payload does not carry.
     api
-      .get('/auth/me')
+      .get('/profile')
       .then((response) => {
         if (!active) {
           return
@@ -71,6 +80,10 @@ export default function ProfileSettingsPage() {
           firstName: profile.firstName ?? '',
           lastName: profile.lastName ?? '',
           email: profile.email ?? '',
+          phone: profile.phone ?? '',
+          role: profile.role ?? '',
+          timezone:
+            profile.timezone || current.timezone,
         }))
       })
       .catch(() => {
@@ -79,11 +92,17 @@ export default function ProfileSettingsPage() {
         }
 
         setServerUser(null)
+        setToast(
+          'Unable to load your account settings. Reload the page before saving changes.',
+        )
+
         setForm((current) => ({
           ...current,
           firstName: '',
           lastName: '',
           email: '',
+          phone: '',
+          role: '',
         }))
       })
 
@@ -99,12 +118,52 @@ export default function ProfileSettingsPage() {
       ...current,
       [name]: value,
     }))
+
+    setFormErrors((current) => {
+      if (!current[name]) {
+        return current
+      }
+
+      const next = { ...current }
+      delete next[name]
+      return next
+    })
+  }
+
+  const validate = () => {
+    const errors = {}
+
+    if (!form.firstName.trim()) {
+      errors.firstName = 'First name is required.'
+    }
+
+    if (!form.lastName.trim()) {
+      errors.lastName = 'Last name is required.'
+    }
+
+    if (form.role.trim().length > 80) {
+      errors.role = 'Role must not exceed 80 characters.'
+    }
+
+    if (!form.timezone) {
+      errors.timezone = 'Select a timezone.'
+    }
+
+    return errors
   }
 
   const handleSave = async (event) => {
     event.preventDefault()
 
     if (isSaving) {
+      return
+    }
+
+    const errors = validate()
+
+    setFormErrors(errors)
+
+    if (Object.keys(errors).length > 0) {
       return
     }
 
@@ -115,6 +174,9 @@ export default function ProfileSettingsPage() {
       const response = await api.patch('/profile', {
         firstName: form.firstName.trim(),
         lastName: form.lastName.trim(),
+        phone: form.phone.trim(),
+        role: form.role.trim(),
+        timezone: form.timezone,
       })
 
       const updated = response?.data?.user
@@ -128,15 +190,67 @@ export default function ProfileSettingsPage() {
         ...current,
         firstName: updated.firstName ?? '',
         lastName: updated.lastName ?? '',
+        phone: updated.phone ?? '',
+        role: updated.role ?? '',
+        timezone:
+          updated.timezone || current.timezone,
       }))
 
-      setToast('Profile changes saved.')
+      setToast('Account settings saved.')
     } catch (requestError) {
-      setToast(
-        requestError?.message || 'Unable to save profile changes.'
-      )
+      // Field messages from the server's error envelope win over a toast.
+      if (
+        requestError?.fields &&
+        Object.keys(requestError.fields).length > 0
+      ) {
+        setFormErrors(requestError.fields)
+      } else {
+        setToast(
+          requestError?.message || 'Unable to save profile changes.'
+        )
+      }
     } finally {
       setIsSaving(false)
+    }
+  }
+
+  const handleVerifyEmail = async () => {
+    if (isSendingVerification) {
+      return
+    }
+
+    setIsSendingVerification(true)
+    setToast('')
+
+    try {
+      // The resend endpoint is unauthenticated and replies with the same
+      // body for every address, so the page only reports what it knows
+      // locally: whether this account's address is already verified.
+      const response = await api.post('/auth/resend-verification', {
+        email: form.email,
+      })
+
+      const result = response?.data ?? {}
+
+      if (result.alreadyVerified || serverUser?.emailVerified) {
+        setServerUser((current) =>
+          current
+            ? { ...current, emailVerified: true }
+            : current,
+        )
+        setToast('This email address is already verified.')
+      } else {
+        setToast(
+          'Verification email sent. Open the link in that email to verify this address.',
+        )
+      }
+    } catch (verificationError) {
+      setToast(
+        verificationError?.message ||
+          'Unable to send a verification email right now.',
+      )
+    } finally {
+      setIsSendingVerification(false)
     }
   }
 
@@ -144,6 +258,40 @@ export default function ProfileSettingsPage() {
     setToast(
       'Password changes are managed separately. Use Sign out and sign in again if you need a different account.'
     )
+  }
+
+  // Downloads the account export as one JSON file. The API sends it as an
+  // attachment; the browser saves the blob with a matching dated name.
+  const handleDownloadData = async () => {
+    if (isExporting) {
+      return
+    }
+
+    setIsExporting(true)
+    setExportError('')
+
+    try {
+      const blob = await api.download('/account/export')
+
+      const url = window.URL.createObjectURL(blob)
+      const link = window.document.createElement('a')
+      const date = new Date().toISOString().slice(0, 10)
+
+      link.href = url
+      link.download = `rayern-account-export-${date}.json`
+
+      window.document.body.appendChild(link)
+      link.click()
+      link.remove()
+      window.URL.revokeObjectURL(url)
+    } catch (downloadError) {
+      setExportError(
+        downloadError?.message ||
+          'Your data could not be downloaded. Please try again.',
+      )
+    } finally {
+      setIsExporting(false)
+    }
   }
 
   const handleSignOut = async () => {
@@ -291,11 +439,27 @@ export default function ProfileSettingsPage() {
                     value={form.phone}
                     onChange={change}
                     placeholder="Optional"
+                    autoComplete="tel"
+                    inputMode="tel"
+                    aria-invalid={
+                      Boolean(formErrors.phone) ||
+                      undefined
+                    }
                   />
 
-                  <span className={styles.helpText}>
-                    Saved locally for now.
-                  </span>
+                  {formErrors.phone ? (
+                    <span
+                      className={styles.fieldError}
+                      role="alert"
+                    >
+                      {formErrors.phone}
+                    </span>
+                  ) : (
+                    <span className={styles.helpText}>
+                      Saved to your account. Leave empty to
+                      remove it.
+                    </span>
+                  )}
                 </div>
 
                 <div className={styles.field}>
@@ -308,12 +472,27 @@ export default function ProfileSettingsPage() {
                     name="role"
                     value={form.role}
                     onChange={change}
-                    placeholder="Your role"
+                    placeholder="e.g. Founder, Designer"
+                    maxLength={80}
+                    aria-invalid={
+                      Boolean(formErrors.role) ||
+                      undefined
+                    }
                   />
 
-                  <span className={styles.helpText}>
-                    Saved locally for now.
-                  </span>
+                  {formErrors.role ? (
+                    <span
+                      className={styles.fieldError}
+                      role="alert"
+                    >
+                      {formErrors.role}
+                    </span>
+                  ) : (
+                    <span className={styles.helpText}>
+                      How you describe your role. Saved to
+                      your account.
+                    </span>
+                  )}
                 </div>
 
                 <div className={styles.field}>
@@ -326,17 +505,41 @@ export default function ProfileSettingsPage() {
                     name="timezone"
                     value={form.timezone}
                     onChange={change}
+                    aria-invalid={
+                      Boolean(formErrors.timezone) ||
+                      undefined
+                    }
                   >
-                    {SUPPORTED_TIMEZONES.map((option) => (
-                      <option key={option} value={option}>
-                        {option}
-                      </option>
-                    ))}
+                    {(SUPPORTED_TIMEZONES.includes(
+                      form.timezone,
+                    )
+                      ? SUPPORTED_TIMEZONES
+                      : [
+                          form.timezone,
+                          ...SUPPORTED_TIMEZONES,
+                        ]
+                    )
+                      .filter(Boolean)
+                      .map((option) => (
+                        <option key={option} value={option}>
+                          {option}
+                        </option>
+                      ))}
                   </select>
 
-                  <span className={styles.helpText}>
-                    Saved locally for now.
-                  </span>
+                  {formErrors.timezone ? (
+                    <span
+                      className={styles.fieldError}
+                      role="alert"
+                    >
+                      {formErrors.timezone}
+                    </span>
+                  ) : (
+                    <span className={styles.helpText}>
+                      Used to display dates in your local
+                      time.
+                    </span>
+                  )}
                 </div>
               </div>
 
@@ -392,6 +595,14 @@ export default function ProfileSettingsPage() {
                   <strong>Email address</strong>
 
                   <span>{form.email || '—'}</span>
+
+                  {!verified && serverUser && (
+                    <span>
+                      Verification status: not verified.
+                      Verify the address to confirm it is
+                      yours.
+                    </span>
+                  )}
                 </div>
 
                 {verified ? (
@@ -399,9 +610,25 @@ export default function ProfileSettingsPage() {
                     Verified
                   </span>
                 ) : (
-                  <span className={styles.unverifiedBadge}>
-                    Not verified
-                  </span>
+                  <div className={styles.verifyActions}>
+                    <span className={styles.unverifiedBadge}>
+                      Not verified
+                    </span>
+
+                    <button
+                      className="ghost-btn"
+                      type="button"
+                      onClick={handleVerifyEmail}
+                      disabled={
+                        isSendingVerification ||
+                        !serverUser
+                      }
+                    >
+                      {isSendingVerification
+                        ? 'Sending...'
+                        : 'Verify email'}
+                    </button>
+                  </div>
                 )}
               </div>
             </div>
@@ -446,6 +673,49 @@ export default function ProfileSettingsPage() {
                 Current
               </span>
             </div>
+          </section>
+
+          <section className={styles.section}>
+            <div className={styles.sectionHeader}>
+              <div>
+                <span className={styles.eyebrow}>
+                  Your data
+                </span>
+
+                <h2>Download my data</h2>
+
+                <p>
+                  Get a copy of your account and workspace data as one
+                  JSON file.
+                </p>
+              </div>
+            </div>
+
+            <div className={styles.securityItem}>
+              <div>
+                <strong>Account export</strong>
+
+                <span>
+                  Clients, projects, tasks, documents, meetings,
+                  notifications and billing records you own.
+                </span>
+              </div>
+
+              <button
+                className="ghost-btn"
+                type="button"
+                onClick={handleDownloadData}
+                disabled={isExporting}
+              >
+                {isExporting ? 'Preparing…' : 'Download my data'}
+              </button>
+            </div>
+
+            {exportError ? (
+              <p className={styles.fieldError} role="alert">
+                {exportError}
+              </p>
+            ) : null}
           </section>
 
           <section className={styles.dangerZone}>

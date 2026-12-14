@@ -174,6 +174,44 @@
   outline-offset: 2px;
 }
 
+.quickAction:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.quickAction:disabled:hover {
+  border-color: #e7e5eb;
+  background: #ffffff;
+
+  transform: none;
+  box-shadow: none;
+}
+
+.quickActionBadge {
+  display: inline-flex;
+  align-items: center;
+
+  margin-left: 8px;
+  padding: 2px 7px;
+
+  border-radius: 999px;
+
+  background: rgba(15, 23, 42, 0.06);
+  color: #475467;
+
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* Inside the Quick Actions dialog the grid sits under the modal
+   header, so it does not need the panel's top spacing. */
+[role='dialog'] .quickActionsGrid {
+  margin-top: 0;
+}
+
 .quickActionIcon {
   display: flex;
   align-items: center;

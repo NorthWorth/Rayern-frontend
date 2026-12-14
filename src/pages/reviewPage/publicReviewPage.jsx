@@ -410,11 +410,15 @@ export default function PublicReviewPage() {
       ? deliverable.project
       : null
 
-  const client =
-    typeof deliverable.client ===
-    'object'
-      ? deliverable.client
-      : null
+  // Workspace branding is a paid feature: the API only sends it when
+  // the workspace is entitled AND has enabled it. Otherwise the page
+  // uses Rayern's own brand.
+  const workspaceName =
+    typeof deliverable.workspaceBranding?.name ===
+      'string' &&
+    deliverable.workspaceBranding.name.trim()
+      ? deliverable.workspaceBranding.name.trim()
+      : 'Rayern'
 
   const status =
     deliverable.status
@@ -451,12 +455,13 @@ export default function PublicReviewPage() {
               }
               aria-hidden="true"
             >
-              R
+              {workspaceName[0]?.toUpperCase() ??
+                'R'}
             </div>
 
             <div>
               <strong>
-                Rayern
+                {workspaceName}
               </strong>
 
               <span>
@@ -597,16 +602,11 @@ export default function PublicReviewPage() {
             </div>
           </dl>
 
-          {client?.name && (
-            <p
-              className={styles.client}
-            >
-              Prepared for{' '}
-              <strong>
-                {client.name}
-              </strong>
-            </p>
-          )}
+          {/* Always the generic word — a client's real name is
+              never exposed on a public-facing page. */}
+          <p className={styles.client}>
+            Prepared for <strong>Client</strong>
+          </p>
         </section>
 
         {message && (

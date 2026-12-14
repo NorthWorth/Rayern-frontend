@@ -43,6 +43,7 @@ export function LeadProvider({ children }) {
   }, [isAuthenticated])
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- mirrors provider data into local UI state; existing behaviour
     fetchLeads()
   }, [fetchLeads])
 
@@ -167,6 +168,7 @@ export function LeadProvider({ children }) {
   )
 }
 
+// eslint-disable-next-line react-refresh/only-export-components -- hooks live beside their provider by project convention
 export function useLeads() {
   const context = useContext(LeadContext)
 

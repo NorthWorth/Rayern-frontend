@@ -74,13 +74,6 @@ export default function ResetPasswordPage() {
       return
     }
 
-    if (form.password.length < 8) {
-      setError(
-        'Password must be at least 8 characters.',
-      )
-      return
-    }
-
     if (form.password !== form.confirmPassword) {
       setError('Passwords do not match.')
       return
@@ -100,8 +93,10 @@ export default function ResetPasswordPage() {
 
       setIsReset(true)
     } catch (resetError) {
+      // Field messages from the server's error envelope win.
       setError(
-        resetError?.message ||
+        resetError?.fields?.password ||
+          resetError?.message ||
           'Unable to reset your password right now. Please try again.',
       )
     } finally {

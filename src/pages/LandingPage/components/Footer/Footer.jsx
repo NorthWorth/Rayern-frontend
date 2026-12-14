@@ -1,5 +1,7 @@
 import { Link } from 'react-router-dom'
 
+import CookiePreferencesButton from '../../../../components/consent/cookiePreferencesButton.jsx'
+
 import styles from './Footer.module.css'
 
 const productLinks = [
@@ -84,6 +86,10 @@ export default function Footer() {
             © {new Date().getFullYear()} Rayern. All
             rights reserved.
           </span>
+
+          <CookiePreferencesButton
+            className={styles.preferencesButton}
+          />
         </div>
       </div>
     </footer>

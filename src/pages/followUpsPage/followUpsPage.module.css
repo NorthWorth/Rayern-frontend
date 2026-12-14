@@ -2,3 +2,41 @@
 .item { display: flex; justify-content: space-between; gap: 1rem; padding: 0.75rem 1rem; border: 1px solid #e5e7eb; border-radius: 0.5rem; }
 .state { margin-left: 0.5rem; font-size: 0.75rem; color: #6b7280; }
 .actions { display: flex; gap: 0.5rem; }
+
+.relations {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin: 0.4rem 0 0;
+  padding: 0;
+}
+
+.link {
+  display: inline-block;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid #e5e7eb;
+  background: #f9fafb;
+  font-size: 0.75rem;
+  color: #374151;
+}
+
+.linkMissing {
+  border-style: dashed;
+  border-color: #d1d5db;
+  color: #6b7280;
+  font-style: italic;
+}
+
+.hint {
+  margin: 0 0 0.75rem;
+  font-size: 0.8125rem;
+  color: #92400e;
+}

@@ -103,6 +103,7 @@ export default function DeliverablesPage() {
 
   useEffect(() => {
     if (!error) return
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- mirrors provider data into local UI state; existing behaviour
     setToastMessage(error)
   }, [error])
 
@@ -252,9 +253,17 @@ export default function DeliverablesPage() {
       if (previewImageFile && savedItem?._id) {
         try {
           await uploadPreviewImage(savedItem._id, previewImageFile)
-        } catch {
-          // The deliverable itself saved successfully;
-          // the user can add the image again from edit.
+        } catch (uploadError) {
+          // Never report success for an image that was not stored:
+          // that is exactly how a review ends up saying "no images
+          // were attached" while the workspace believes otherwise.
+          closeModal()
+          setToastMessage(
+            `Deliverable saved, but the image could not be uploaded: ${
+              uploadError?.message || 'unknown error'
+            }. Open the deliverable to try again.`
+          )
+          return
         }
       }
       closeModal()

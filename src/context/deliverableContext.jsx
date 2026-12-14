@@ -86,6 +86,7 @@ export function DeliverableProvider({
 
   useEffect(() => {
     if (loadOnMount) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- mirrors provider data into local UI state; existing behaviour
       fetchDeliverables()
     }
   }, [fetchDeliverables, loadOnMount])
@@ -418,6 +419,7 @@ export function DeliverableProvider({
   )
 }
 
+// eslint-disable-next-line react-refresh/only-export-components -- hooks live beside their provider by project convention
 export function useDeliverables() {
   const context =
     useContext(DeliverableContext)

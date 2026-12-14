@@ -6,17 +6,18 @@ import {
 } from 'react'
 
 import api, {
-  clearApiCache,
+  clearAccessToken,
+  getAccessToken,
   refreshAccessToken,
+  setAccessToken,
 } from '../api/apiClient.js'
 
 import {
-  ACCESS_TOKEN_KEY,
-  REFRESH_TOKEN_KEY,
   USER_KEY,
   SESSION_EXPIRED_EVENT,
+  clearStoredTokens,
 } from '../utils/sessionKeys.js'
-import { getRegistrationAttribution } from '../utils/attribution.js'
+import { getRegistrationVisitorId } from '../utils/visitorMeasurement.js'
 
 const AuthContext = createContext(null)
 
@@ -26,31 +27,24 @@ export function AuthProvider({ children }) {
   const [isLoading, setIsLoading] = useState(true)
 
   const clearStoredSession = () => {
-    localStorage.removeItem(ACCESS_TOKEN_KEY)
-    localStorage.removeItem(
-      REFRESH_TOKEN_KEY,
-    )
-    localStorage.removeItem(USER_KEY)
+    clearAccessToken()
+    clearStoredTokens()
+
+    if (typeof localStorage !== 'undefined') {
+      localStorage.removeItem(USER_KEY)
+    }
   }
 
+  // Only the access token (memory) and the non-secret display profile
+  // are stored here. The refresh token is an httpOnly cookie the API
+  // already set; JS never sees it.
   const storeSession = ({
     accessToken,
-    refreshToken,
     user,
     workspace,
   }) => {
     if (accessToken) {
-      localStorage.setItem(
-        ACCESS_TOKEN_KEY,
-        accessToken,
-      )
-    }
-
-    if (refreshToken) {
-      localStorage.setItem(
-        REFRESH_TOKEN_KEY,
-        refreshToken,
-      )
+      setAccessToken(accessToken)
     }
 
     if (user) {
@@ -65,94 +59,20 @@ export function AuthProvider({ children }) {
     setWorkspace(workspace || null)
   }
 
-  // Refreshing uses the shared single-flight
-  // refreshAccessToken() exported by the
-  // apiClient. The backend rotates refresh
-  // tokens on every use, so a second,
-  // uncoordinated refresh here would race the
-  // apiClient's own 401 handling (data
-  // providers fetch before this effect runs)
-  // and fail with a stale token, wiping a
-  // perfectly valid session.
-
   useEffect(() => {
     const restoreSession = async () => {
-      const token =
-        localStorage.getItem(ACCESS_TOKEN_KEY)
-
-      const refreshToken =
-        localStorage.getItem(
-          REFRESH_TOKEN_KEY,
-        )
-
-      if (!token && !refreshToken) {
-        setIsLoading(false)
-        return
-      }
-
       try {
-        let authenticatedToken = token
+        // No token in storage: ask the API to refresh from the httpOnly
+        // cookie. A missing/expired cookie is a normal signed-out load.
+        await refreshAccessToken()
 
-        try {
-          const response =
-            await api.get('/auth/me')
-
-          const authenticatedUser =
-            response?.data?.user ||
-            null
-
-          const authenticatedWorkspace =
-            response?.data?.workspace ||
-            null
-
-          if (!authenticatedUser) {
-            throw new Error(
-              'Invalid session response.',
-            )
-          }
-
-          setUser(authenticatedUser)
-          setWorkspace(
-            authenticatedWorkspace,
-          )
-
-          localStorage.setItem(
-            USER_KEY,
-            JSON.stringify(
-              authenticatedUser,
-            ),
-          )
-
-          setIsLoading(false)
-          return
-        } catch (error) {
-          if (
-            error.status !== 401 ||
-            !refreshToken
-          ) {
-            throw error
-          }
-        }
-
-        authenticatedToken =
-          await refreshAccessToken()
-
-        if (!authenticatedToken) {
-          throw new Error(
-            'Unable to restore session.',
-          )
-        }
-
-        const response =
-          await api.get('/auth/me')
+        const response = await api.get('/auth/me')
 
         const authenticatedUser =
-          response?.data?.user ||
-          null
+          response?.data?.user || null
 
         const authenticatedWorkspace =
-          response?.data?.workspace ||
-          null
+          response?.data?.workspace || null
 
         if (!authenticatedUser) {
           throw new Error(
@@ -161,31 +81,31 @@ export function AuthProvider({ children }) {
         }
 
         setUser(authenticatedUser)
-        setWorkspace(
-          authenticatedWorkspace,
-        )
+        setWorkspace(authenticatedWorkspace)
 
         localStorage.setItem(
           USER_KEY,
-          JSON.stringify(
-            authenticatedUser,
-          ),
+          JSON.stringify(authenticatedUser),
         )
       } catch (error) {
-        console.error(
-          'Session restoration failed:',
-          error,
-        )
+        const signedOut =
+          error.status === 401 ||
+          error.status === 403 ||
+          !getAccessToken()
+
+        if (!signedOut) {
+          // Transient failure (network, 5xx): keep whatever local
+          // profile exists, but there is no usable session yet.
+          console.error(
+            'Session restoration failed:',
+            error,
+          )
+        }
 
         setUser(null)
         setWorkspace(null)
 
-        // Only wipe the stored session when the
-        // server rejected the refresh token as
-        // invalid or expired. Transient failures
-        // (network errors, 5xx) keep the tokens
-        // so the next load can restore normally.
-        if (error.status === 401) {
+        if (signedOut) {
           clearStoredSession()
         }
       } finally {
@@ -196,10 +116,8 @@ export function AuthProvider({ children }) {
     restoreSession()
   }, [])
 
-  // The apiClient clears stored tokens when a
-  // refresh fails and notifies via event so
-  // auth state resets without a circular
-  // import.
+  // The apiClient clears the in-memory token when a refresh fails and
+  // notifies via event so auth state resets without a circular import.
   useEffect(() => {
     const handleSessionExpired = () => {
       clearStoredSession()
@@ -238,34 +156,21 @@ export function AuthProvider({ children }) {
       response?.data ||
       response
 
-    const accessToken =
-      result?.accessToken
-
-    const refreshToken =
-      result?.refreshToken
-
-    const authenticatedUser =
-      result?.user || null
-
-    const authenticatedWorkspace =
-      result?.workspace || null
-
-    if (!accessToken) {
+    if (!result?.accessToken) {
       throw new Error(
         'Authentication succeeded but no access token was returned.',
       )
     }
 
     storeSession({
-      accessToken,
-      refreshToken,
-      user: authenticatedUser,
-      workspace: authenticatedWorkspace,
+      accessToken: result.accessToken,
+      user: result.user || null,
+      workspace: result.workspace || null,
     })
 
     return {
-      user: authenticatedUser,
-      workspace: authenticatedWorkspace,
+      user: result.user || null,
+      workspace: result.workspace || null,
     }
   }
 
@@ -277,9 +182,9 @@ export function AuthProvider({ children }) {
     workspaceName,
     referralSource,
   }) => {
-    // First-party acquisition attribution (captured on entry).
-    // Optional server-side: when null the payload simply omits it.
-    const attribution = getRegistrationAttribution()
+    // First-party visitor join for the visits → signups measure. Sent
+    // only with analytics consent; when null the payload omits it.
+    const visitorId = getRegistrationVisitorId()
 
     const response = await api.post(
       '/auth/register',
@@ -291,7 +196,7 @@ export function AuthProvider({ children }) {
         workspaceName,
         // Optional self-reported source; omitted when the user skips it.
         ...(referralSource ? { referralSource } : {}),
-        ...(attribution ? { attribution } : {}),
+        ...(visitorId ? { visitorId } : {}),
       },
     )
 
@@ -299,52 +204,34 @@ export function AuthProvider({ children }) {
       response?.data ||
       response
 
-    const accessToken =
-      result?.accessToken
-
-    const refreshToken =
-      result?.refreshToken
-
-    const authenticatedUser =
-      result?.user || null
-
-    const authenticatedWorkspace =
-      result?.workspace || null
-
-    if (!accessToken) {
+    if (!result?.accessToken) {
       throw new Error(
         'Account created but no access token was returned.',
       )
     }
 
     storeSession({
-      accessToken,
-      refreshToken,
-      user: authenticatedUser,
-      workspace: authenticatedWorkspace,
+      accessToken: result.accessToken,
+      user: result.user || null,
+      workspace: result.workspace || null,
     })
 
     return {
-      user: authenticatedUser,
-      workspace: authenticatedWorkspace,
+      user: result.user || null,
+      workspace: result.workspace || null,
     }
   }
 
   const logout = async () => {
-    const token =
-      localStorage.getItem(ACCESS_TOKEN_KEY)
-
     try {
-      if (token) {
+      if (getAccessToken()) {
         await api.post('/auth/logout')
       }
     } catch {
-      // Local logout still happens
-      // if the server request fails.
+      // Local logout still happens if the server request fails.
     }
 
     clearStoredSession()
-    clearApiCache()
 
     setUser(null)
     setWorkspace(null)
@@ -367,6 +254,7 @@ export function AuthProvider({ children }) {
   )
 }
 
+// eslint-disable-next-line react-refresh/only-export-components -- hooks live beside their provider by project convention
 export function useAuth() {
   const context = useContext(AuthContext)
 

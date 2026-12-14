@@ -119,6 +119,7 @@ export default function BillingSettingsPage() {
   }, [])
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- mirrors provider data into local UI state; existing behaviour
     loadBilling()
   }, [loadBilling])
 
@@ -131,6 +132,7 @@ export default function BillingSettingsPage() {
 
     let cancelled = false
 
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- mirrors provider data into local UI state; existing behaviour
     setVerifyingReference(reference)
 
     const verifyReturnedPayment = async () => {

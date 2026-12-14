@@ -11,7 +11,7 @@ import ProductPreview from './components/ProductPreview/ProductPreview.jsx'
 import CTA from './components/CTA/CTA.jsx'
 import Footer from './components/Footer/Footer.jsx'
 
-import { recordVisit } from '../../utils/attribution.js'
+import { recordVisit } from '../../utils/visitorMeasurement.js'
 
 import styles from './LandingPage.module.css'
 

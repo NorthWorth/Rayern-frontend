@@ -7,6 +7,7 @@ import {
 import { Eye, EyeSlash } from '@phosphor-icons/react'
 
 import { useAuth } from '../../context/authContext.jsx'
+import api from '../../api/apiClient.js'
 
 import styles from './loginPage.module.css'
 
@@ -25,6 +26,9 @@ export default function LoginPage() {
   const [error, setError] = useState('')
   const [fieldErrors, setFieldErrors] = useState({})
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [needsVerification, setNeedsVerification] = useState(false)
+  const [resendNotice, setResendNotice] = useState('')
+  const [isResending, setIsResending] = useState(false)
 
   const handleChange = (event) => {
     const { name, value } = event.target
@@ -41,6 +45,14 @@ export default function LoginPage() {
 
     if (error) {
       setError('')
+    }
+
+    if (needsVerification) {
+      setNeedsVerification(false)
+    }
+
+    if (resendNotice) {
+      setResendNotice('')
     }
   }
 
@@ -69,6 +81,8 @@ export default function LoginPage() {
     }
 
     setIsSubmitting(true)
+    setNeedsVerification(false)
+    setResendNotice('')
 
     try {
       await login({
@@ -94,8 +108,37 @@ export default function LoginPage() {
           : loginError?.message ||
               'Unable to sign in. Please check your credentials.',
       )
+
+      setNeedsVerification(loginError?.code === 'EMAIL_NOT_VERIFIED')
     } finally {
       setIsSubmitting(false)
+    }
+  }
+
+  const handleResendVerification = async () => {
+    if (isResending) {
+      return
+    }
+
+    setResendNotice('')
+    setIsResending(true)
+
+    try {
+      const response = await api.post('/auth/resend-verification', {
+        email: form.email.trim(),
+      })
+
+      setResendNotice(
+        response?.data?.message ||
+          'If this address needs verification, a new verification email has been sent.',
+      )
+    } catch (resendError) {
+      setResendNotice(
+        resendError?.message ||
+          'Unable to send a verification email right now. Please try again.',
+      )
+    } finally {
+      setIsResending(false)
     }
   }
 
@@ -189,6 +232,27 @@ export default function LoginPage() {
                   role="alert"
                 >
                   {error}
+                </div>
+              )}
+
+              {needsVerification && (
+                <div className={styles.field}>
+                  <button
+                    className="ghost-btn"
+                    type="button"
+                    onClick={handleResendVerification}
+                    disabled={isResending}
+                  >
+                    {isResending
+                      ? 'Sending…'
+                      : 'Resend verification email'}
+                  </button>
+                </div>
+              )}
+
+              {resendNotice && (
+                <div className={styles.error} role="status">
+                  {resendNotice}
                 </div>
               )}
 

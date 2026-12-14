@@ -36,15 +36,22 @@ const CURRENCIES = [
   { value: 'EUR', label: 'EUR — Euro' },
 ]
 
-const SLUG_HELP_TEXT =
-  'Slug editing is not available yet. Your workspace slug is set up with your workspace.'
-
 export default function WorkspaceSettingsPage() {
   const { workspace } = useAuth()
 
   const [isSaving, setIsSaving] = useState(false)
+  const [isSavingBranding, setIsSavingBranding] = useState(false)
   const [serverWorkspace, setServerWorkspace] = useState(null)
+  const [loadFailed, setLoadFailed] = useState(false)
   const [toast, setToast] = useState('')
+
+  // Workspace branding is a paid capability. The SERVER decides both
+  // availability (plan entitlement) and the effective enabled state;
+  // the form never assumes the feature is on.
+  const [branding, setBranding] = useState({
+    enabled: false,
+    available: false,
+  })
 
   const initialWorkspace =
     workspace && workspace.id ? workspace : null
@@ -93,7 +100,7 @@ export default function WorkspaceSettingsPage() {
     let active = true
 
     api
-      .patch('/workspace')
+      .get('/workspace')
       .then((response) => {
         if (!active) {
           return
@@ -106,6 +113,12 @@ export default function WorkspaceSettingsPage() {
         }
 
         setServerWorkspace(next)
+        setLoadFailed(false)
+
+        setBranding({
+          enabled: next.brandingEnabled === true,
+          available: next.brandingAvailable === true,
+        })
 
         setForm((current) => ({
           ...current,
@@ -123,7 +136,11 @@ export default function WorkspaceSettingsPage() {
           return
         }
 
+        // Do not claim availability we could not verify: the toggle
+        // stays off and disabled until the server says otherwise.
         setServerWorkspace(null)
+        setLoadFailed(true)
+        setBranding({ enabled: false, available: false })
       })
 
     return () => {
@@ -188,6 +205,51 @@ export default function WorkspaceSettingsPage() {
     }
   }
 
+  const handleBrandingToggle = async (event) => {
+    if (isSavingBranding || !branding.available) {
+      return
+    }
+
+    const next = event.target.checked
+
+    setIsSavingBranding(true)
+    setToast('')
+
+    try {
+      const response = await api.patch('/workspace', {
+        brandingEnabled: next,
+      })
+
+      const updated = response?.data?.workspace
+
+      if (!updated) {
+        throw new Error('Invalid workspace response.')
+      }
+
+      setServerWorkspace(updated)
+
+      setBranding({
+        enabled: updated.brandingEnabled === true,
+        available: updated.brandingAvailable === true,
+      })
+
+      setToast(
+        next
+          ? 'Workspace branding enabled.'
+          : 'Workspace branding disabled.',
+      )
+    } catch (brandingError) {
+      // The checkbox is controlled by server state, so a rejected
+      // request simply leaves it showing the real value.
+      setToast(
+        brandingError?.message ||
+          'Unable to update workspace branding.',
+      )
+    } finally {
+      setIsSavingBranding(false)
+    }
+  }
+
   const handleLogoChange = () => {
     setToast('Logo uploads are not available yet.')
   }
@@ -197,7 +259,10 @@ export default function WorkspaceSettingsPage() {
   }
 
   const isLoading =
-    !serverWorkspace && initialWorkspace && !isSaving
+    !serverWorkspace &&
+    initialWorkspace &&
+    !isSaving &&
+    !loadFailed
 
   const workspaceName =
     serverWorkspace?.name ?? form.name ?? '—'
@@ -489,18 +554,66 @@ export default function WorkspaceSettingsPage() {
             <div className={styles.preferenceList}>
               <div className={styles.preferenceItem}>
                 <div>
-                  <strong>
-                    Show workspace branding
-                  </strong>
+                  <label
+                    className={styles.brandingToggle}
+                    htmlFor="brandingEnabled"
+                  >
+                    <input
+                      id="brandingEnabled"
+                      name="brandingEnabled"
+                      type="checkbox"
+                      checked={branding.enabled}
+                      disabled={
+                        !branding.available ||
+                        isSavingBranding ||
+                        isLoading
+                      }
+                      onChange={handleBrandingToggle}
+                    />
+
+                    <strong>
+                      Show workspace branding
+                    </strong>
+                  </label>
 
                   <span>
-                    Display your workspace name and logo
-                    on client-facing pages.
+                    Display your workspace name on
+                    client-facing review pages.
+                  </span>
+
+                  <span
+                    className={
+                      styles.brandingAvailability
+                    }
+                  >
+                    {loadFailed
+                      ? "We couldn't load your workspace settings. Reload the page to check your plan."
+                      : isLoading
+                      ? 'Checking your plan…'
+                      : branding.available
+                        ? branding.enabled
+                          ? 'Enabled — included in your current plan.'
+                          : 'Disabled — available in your current plan.'
+                        : 'Not included in your current plan. Workspace branding requires Business or Premium.'}
                   </span>
                 </div>
 
-                <span className={styles.enabledBadge}>
-                  Enabled
+                <span
+                  className={
+                    branding.available
+                      ? branding.enabled
+                        ? styles.enabledBadge
+                        : styles.comingSoonBadge
+                      : styles.comingSoonBadge
+                  }
+                >
+                  {loadFailed
+                    ? 'Unavailable'
+                    : branding.available
+                      ? branding.enabled
+                        ? 'Enabled'
+                        : 'Disabled'
+                      : 'Upgrade required'}
                 </span>
               </div>
 

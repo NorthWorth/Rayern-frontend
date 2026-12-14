@@ -43,6 +43,7 @@ export function ProjectProvider({ children }) {
   }, [isAuthenticated])
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- mirrors provider data into local UI state; existing behaviour
     fetchProjects()
   }, [fetchProjects])
 
@@ -139,6 +140,7 @@ export function ProjectProvider({ children }) {
   )
 }
 
+// eslint-disable-next-line react-refresh/only-export-components -- hooks live beside their provider by project convention
 export function useProjects() {
   const context = useContext(ProjectContext)
 

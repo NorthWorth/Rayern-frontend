@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   MagnifyingGlass,
@@ -20,6 +20,7 @@ import { useTasks } from '../../context/taskContext.jsx'
 import { useDeliverables } from '../../context/deliverableContext.jsx'
 
 import PageLayout from '../../components/layout/pageLayout/pageLayout.jsx'
+import Modal from '../../components/ui/modal/modal.jsx'
 import MetricCard from './metricCard.jsx'
 
 import styles from './dashboardPage.module.css'
@@ -31,6 +32,9 @@ const skeletonCards = Array.from(
 
 export default function DashboardPage() {
   const navigate = useNavigate()
+
+  const [isQuickActionsOpen, setIsQuickActionsOpen] =
+    useState(false)
 
   const { user, isLoading: authLoading } = useAuth()
   const {
@@ -212,6 +216,79 @@ export default function DashboardPage() {
     navigate('/clients?create=1')
   }
 
+  // Opens the destination through the app's existing routes — every
+  // entry maps to functionality that already exists. Meetings has no
+  // destination yet, so it is explicitly marked and never triggers
+  // navigation.
+  const quickActions = [
+    {
+      id: 'add-client',
+      label: 'Add client',
+      description: 'Create a new client profile.',
+      icon: UserPlus,
+      to: '/clients?create=1',
+    },
+    {
+      id: 'meetings',
+      label: 'Meetings',
+      description: 'Coming soon to Rayern.',
+      icon: CalendarBlank,
+      to: null,
+      comingSoon: true,
+    },
+    {
+      id: 'new-task',
+      label: 'New task',
+      description: 'Add something to your task list.',
+      icon: CheckSquare,
+      to: '/tasks?create=1',
+    },
+    {
+      id: 'new-project',
+      label: 'New project',
+      description: 'Start a client project.',
+      icon: Kanban,
+      to: '/projects?create=1',
+    },
+    {
+      id: 'create-deliverable',
+      label: 'Create deliverable',
+      description: 'Add work for client review.',
+      icon: Package,
+      to: '/deliverables?create=1',
+    },
+    {
+      id: 'review-deliverables',
+      label: 'Review deliverables',
+      description: 'Check work waiting for review.',
+      icon: SealCheck,
+      to: '/deliverables',
+    },
+    {
+      id: 'upload-document',
+      label: 'Upload document',
+      description: 'Add a client-related file.',
+      icon: UploadSimple,
+      to: '/documents?upload=1',
+    },
+    {
+      id: 'view-clients',
+      label: 'View clients',
+      description: 'Open your client workspace.',
+      icon: Users,
+      to: '/clients',
+    },
+  ]
+
+  const handleQuickAction = (action) => {
+    if (!action.to) {
+      return
+    }
+
+    setIsQuickActionsOpen(false)
+    navigate(action.to)
+  }
+
   return (
     <PageLayout
       title={`Welcome back, ${
@@ -358,9 +435,11 @@ export default function DashboardPage() {
                 <button
                   className="primary-btn"
                   type="button"
+                  aria-haspopup="dialog"
+                  aria-expanded={isQuickActionsOpen}
                   aria-label="Open quick actions"
                   onClick={() =>
-                    navigate('/clients?create=1')
+                    setIsQuickActionsOpen(true)
                   }
                 >
                   Quick Actions
@@ -502,7 +581,7 @@ export default function DashboardPage() {
                       Meetings
                     </strong>
                     <span>
-                      Coming soon to Rayern
+                      Schedule and track meetings
                     </span>
                   </span>
                 </button>
@@ -807,10 +886,10 @@ export default function DashboardPage() {
                   }
                 >
                   <p>
-                    Meeting scheduling is coming
-                    soon. Track client work with
-                    projects, tasks, and
-                    deliverables in the meantime.
+                    No meetings yet. Open Meetings
+                    to schedule a client call and keep
+                    next steps with the rest of the
+                    client work.
                   </p>
                 </div>
               </article>
@@ -952,6 +1031,66 @@ export default function DashboardPage() {
           </>
         )}
       </div>
+
+      <Modal
+        open={isQuickActionsOpen}
+        onClose={() => setIsQuickActionsOpen(false)}
+        title="Quick actions"
+        subtitle="Get started"
+      >
+        <div className={styles.quickActionsGrid}>
+          {quickActions.map((action) => {
+            const Icon = action.icon
+
+            return (
+              <button
+                key={action.id}
+                className={styles.quickAction}
+                type="button"
+                disabled={Boolean(action.comingSoon)}
+                aria-disabled={
+                  action.comingSoon || undefined
+                }
+                aria-label={
+                  action.comingSoon
+                    ? `${action.label} — coming soon`
+                    : action.label
+                }
+                onClick={() =>
+                  handleQuickAction(action)
+                }
+              >
+                <span
+                  className={styles.quickActionIcon}
+                  aria-hidden="true"
+                >
+                  <Icon size={18} weight="fill" />
+                </span>
+
+                <span
+                  className={styles.quickActionCopy}
+                >
+                  <strong>
+                    {action.label}
+
+                    {action.comingSoon && (
+                      <span
+                        className={
+                          styles.quickActionBadge
+                        }
+                      >
+                        Coming soon
+                      </span>
+                    )}
+                  </strong>
+
+                  <span>{action.description}</span>
+                </span>
+              </button>
+            )
+          })}
+        </div>
+      </Modal>
     </PageLayout>
   )
 }

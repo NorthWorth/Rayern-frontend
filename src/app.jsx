@@ -6,6 +6,8 @@ import './app.css'
 import ProtectedRoute from './components/routing/protectedRoute/protectedRoute.jsx'
 import PublicRoute from './components/routing/publicRoute/publicRoute.jsx'
 import RouteDataProviders from './components/routing/routeDataProviders/routeDataProviders.jsx'
+import CookieBanner from './components/consent/cookieBanner.jsx'
+import { useConsent } from './context/consentContext.jsx'
 import { DeliverableProvider } from './context/deliverableContext.jsx'
 
 const DashboardPage = lazy(() => import('./pages/dashboardPage/dashboardPage.jsx'))
@@ -15,7 +17,6 @@ const LeadsPage = lazy(() => import('./pages/leadsPage/leadsPage.jsx'))
 const LeadsProfilePage = lazy(() => import('./pages/leadsProfilePage/leadsProfilePage.jsx'))
 const ProjectsPage = lazy(() => import('./pages/projectsPage/projectsPage.jsx'))
 const TasksPage = lazy(() => import('./pages/tasksPage/tasksPage.jsx'))
-const ComingSoonPage = lazy(() => import('./pages/comingSoonPage/comingSoonPage.jsx'))
 const DocumentsPage = lazy(() => import('./pages/documentsPage/documentsPage.jsx'))
 const SettingsPage = lazy(() => import('./pages/settingsPage/settingsPage.jsx'))
 const DeliverablesPage = lazy(() => import('./pages/deliverablesPage/deliverablesPage.jsx'))
@@ -33,14 +34,20 @@ const LoginPage = lazy(() => import('./pages/loginPage/loginPage.jsx'))
 const SignupPage = lazy(() => import('./pages/signupPage/signupPage.jsx'))
 const ForgotPasswordPage = lazy(() => import('./pages/forgotPasswordPage/forgotPasswordPage.jsx'))
 const ResetPasswordPage = lazy(() => import('./pages/resetPasswordPage/resetPasswordPage.jsx'))
+const VerifyEmailPage = lazy(() => import('./pages/verifyEmailPage/verifyEmailPage.jsx'))
 const NotificationSettingsPage = lazy(() => import('./pages/notificationSettingsPage/notificationSettingsPage.jsx'))
 const AdminWaitlistPage = lazy(() => import('./pages/adminWaitlistPage/adminWaitlistPage.jsx'))
 const ActionCenterPage = lazy(() => import('./pages/actionCenterPage/actionCenterPage.jsx'))
 const FollowUpsPage = lazy(() => import('./pages/followUpsPage/followUpsPage.jsx'))
+const DeleteAccountPage = lazy(() => import('./pages/deleteAccountPage/deleteAccountPage.jsx'))
+const AccountDeletedPage = lazy(() => import('./pages/accountDeletedPage/accountDeletedPage.jsx'))
+const UnsubscribePage = lazy(() => import('./pages/unsubscribePage/unsubscribePage.jsx'))
 
 import HomeRoute from './components/routing/homeRoute/homeRoute.jsx'
 
 function App() {
+  const { analytics, status } = useConsent()
+
   return (
     <>
       <Suspense fallback={<div className="route-loading">Loading Rayern...</div>}>
@@ -73,6 +80,30 @@ function App() {
           element={<ResetPasswordPage />}
         />
       </Route>
+
+      {/* Email verification. Deliberately outside PublicRoute: a freshly
+          registered user is already holding a session, and must still be
+          able to reach this screen (and its resend action). */}
+      <Route
+        path="/verify-email"
+        element={<VerifyEmailPage />}
+      />
+
+      {/* Signed-out confirmation after an account deletion. Outside
+          ProtectedRoute AND PublicRoute: it must never bounce the
+          visitor back into the dashboard or the login redirect. */}
+      <Route
+        path="/account-deleted"
+        element={<AccountDeletedPage />}
+      />
+
+      {/* Marketing-email unsubscribe. Outside PublicRoute AND ProtectedRoute:
+          the link must work signed in or signed out, and must never land on
+          the dashboard catch-all. */}
+      <Route
+        path="/unsubscribe"
+        element={<UnsubscribePage />}
+      />
 
       {/* Public client review */}
       <Route
@@ -189,6 +220,11 @@ function App() {
         />
 
         <Route
+          path="/settings/delete-account"
+          element={<DeleteAccountPage />}
+        />
+
+        <Route
           path="/admin/waitlist"
           element={<AdminWaitlistPage />}
         />
@@ -211,7 +247,31 @@ function App() {
       </Route>
         </Routes>
       </Suspense>
-      <Analytics />
+
+      {/* Vercel Analytics starts only after an analytics choice that
+          allows it, and never after a rejection. */}
+      {analytics ? <Analytics /> : null}
+
+      <CookieBanner />
+
+      {/* Announced to screen readers after a choice is saved. */}
+      <p
+        role="status"
+        aria-live="polite"
+        style={{
+          position: 'absolute',
+          width: '1px',
+          height: '1px',
+          margin: '-1px',
+          padding: 0,
+          overflow: 'hidden',
+          clip: 'rect(0 0 0 0)',
+          whiteSpace: 'nowrap',
+          border: 0,
+        }}
+      >
+        {status}
+      </p>
     </>
   )
 }

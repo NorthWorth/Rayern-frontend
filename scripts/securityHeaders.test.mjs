@@ -84,6 +84,45 @@ check('the CSP does not use unsafe-eval or a wildcard default', () => {
   if (/default-src\s+\*/.test(csp)) throw new Error('CSP default-src is a wildcard')
 })
 
+console.log('\n== SPA deep links and API origin stay in sync ==')
+
+check('every SPA route rewrites to index.html (deep-link refresh)', () => {
+  const rewrites = vercel.rewrites ?? []
+  const hasCatchAll = rewrites.some(
+    (rule) => rule.source === '/(.*)' || rule.source === '/((?!assets/).*)',
+  )
+  if (!hasCatchAll) {
+    throw new Error(
+      `no catch-all rewrite; deep links 404 on refresh: ${JSON.stringify(rewrites)}`,
+    )
+  }
+})
+
+check('the API fallback, CSP connect-src and .env.example agree', () => {
+  const apiClient = readFileSync(
+    path.join(clientRoot, 'src/api/apiClient.js'),
+    'utf8',
+  )
+  const fallback = /VITE_API_URL\s*\|\|\s*\n?\s*'([^']+)'/.exec(apiClient)
+  if (!fallback) throw new Error('no API base URL fallback found')
+
+  const origin = fallback[1]
+  const csp = headerValue('Content-Security-Policy') ?? ''
+
+  if (!csp.includes(`connect-src 'self' ${origin}`)) {
+    throw new Error(`CSP connect-src does not allow ${origin}`)
+  }
+
+  const envExample = readFileSync(
+    path.join(clientRoot, '.env.example'),
+    'utf8',
+  )
+
+  if (!envExample.includes(`VITE_API_URL=${origin}`)) {
+    throw new Error(`.env.example does not document ${origin}`)
+  }
+})
+
 console.log('\n== No meta-tag CSP duplication ==')
 
 check('index.html does not declare a CSP via <meta http-equiv>', () => {

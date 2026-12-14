@@ -71,6 +71,7 @@ export default function LeadsProfilePage() {
     )
 
     if (existingLead) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- mirrors provider data into local UI state; existing behaviour
       setProfileLead(existingLead)
       return
     }
@@ -124,6 +125,7 @@ export default function LeadsProfilePage() {
     )
 
     if (updatedLead) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- mirrors provider data into local UI state; existing behaviour
       setProfileLead(updatedLead)
     }
   }, [leads, id, profileLead])

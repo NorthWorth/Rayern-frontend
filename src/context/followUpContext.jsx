@@ -35,6 +35,7 @@ export function FollowUpProvider({ children }) {
     }
   }, [isAuthenticated])
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- mirrors provider data into local UI state; existing behaviour
   useEffect(() => { fetchFollowUps() }, [fetchFollowUps])
 
   const addFollowUp = useCallback(async (data) => {
@@ -111,6 +112,7 @@ export function FollowUpProvider({ children }) {
   )
 }
 
+// eslint-disable-next-line react-refresh/only-export-components -- hooks live beside their provider by project convention
 export function useFollowUps() {
   const context = useContext(FollowUpContext)
   if (!context) throw new Error('useFollowUps must be used inside FollowUpProvider')

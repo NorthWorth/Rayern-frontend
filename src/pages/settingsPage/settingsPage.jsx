@@ -135,6 +135,31 @@ export default function SettingsPage() {
             ))}
           </div>
 
+          {/* Account deletion is deliberately separate from the normal
+              settings cards: it is permanent and needs a clear warning. */}
+          <section
+            className={styles.dangerZone}
+            aria-labelledby="danger-zone-title"
+          >
+            <div className={styles.dangerCopy}>
+              <span className={styles.eyebrow}>Danger zone</span>
+
+              <h2 id="danger-zone-title">Delete account</h2>
+
+              <p>
+                Permanently delete your account and everything in your
+                workspace. This cannot be undone.
+              </p>
+            </div>
+
+            <Link
+              className={styles.dangerLink}
+              to="/settings/delete-account"
+            >
+              Delete account
+            </Link>
+          </section>
+
           <section
             className={styles.section}
             aria-label="What's new in Rayern"

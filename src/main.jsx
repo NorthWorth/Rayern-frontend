@@ -5,19 +5,17 @@ import { BrowserRouter } from 'react-router-dom'
 import App from './app.jsx'
 
 import { AuthProvider } from './context/authContext.jsx'
-import { captureAttribution, recordVisit } from './utils/attribution.js'
+import { ConsentProvider } from './context/consentContext.jsx'
+import { recordVisit } from './utils/visitorMeasurement.js'
 
 import './index.css'
-
-// First-touch acquisition capture (UTM + referrer host + landing
-// path, stored locally, submitted with registration). Must run before
-// the auth flow so the first navigation is the recorded touch.
-captureAttribution()
 
 // Application-side visit beacon (surface "app"): one per browser per
 // UTC day, fire-and-forget, never awaited so it cannot delay render
 // or block the auth flow. The landing page records itself separately
 // with surface "landing".
+//
+// Gated inside the module: with no analytics consent it sends nothing.
 recordVisit()
 
 // Register the PWA service worker in production builds only, after
@@ -35,9 +33,11 @@ ReactDOM.createRoot(
 ).render(
   <StrictMode>
     <BrowserRouter>
-      <AuthProvider>
-        <App />
-      </AuthProvider>
+      <ConsentProvider>
+        <AuthProvider>
+          <App />
+        </AuthProvider>
+      </ConsentProvider>
     </BrowserRouter>
   </StrictMode>,
 )

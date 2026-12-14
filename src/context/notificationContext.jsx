@@ -166,6 +166,7 @@ export function NotificationProvider({ children }) {
   )
 }
 
+// eslint-disable-next-line react-refresh/only-export-components -- hooks live beside their provider by project convention
 export function useNotifications() {
   const context = useContext(
     NotificationContext,

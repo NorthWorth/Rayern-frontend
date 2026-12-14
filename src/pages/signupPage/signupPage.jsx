@@ -7,7 +7,7 @@ import {
 import { Eye, EyeSlash, Check } from '@phosphor-icons/react'
 
 import { useAuth } from '../../context/authContext.jsx'
-import { recordSignupIntent } from '../../utils/attribution.js'
+import { recordSignupIntent } from '../../utils/visitorMeasurement.js'
 
 import styles from './signupPage.module.css'
 
@@ -16,7 +16,7 @@ export default function SignupPage() {
   const location = useLocation()
 
   // Funnel instrumentation: the signup page was reached. Once per
-  // browser session, fire-and-forget (see utils/attribution.js).
+  // browser session, fire-and-forget (see utils/visitorMeasurement.js).
   useEffect(() => {
     recordSignupIntent()
   }, [])
@@ -134,9 +134,6 @@ export default function SignupPage() {
     if (!form.password) {
       localErrors.password =
         'Password is required.'
-    } else if (form.password.length < 8) {
-      localErrors.password =
-        'Password must be at least 8 characters.'
     }
 
     if (!form.confirmPassword) {
@@ -168,11 +165,18 @@ export default function SignupPage() {
         ...(form.referralSource ? { referralSource: form.referralSource } : {}),
       })
 
+      // Verification is mandatory: send the new account to the
+      // verification screen, where it can resend the link if needed.
+      // The intended destination is preserved so a verified user
+      // resumes where they were going.
       const destination =
         location.state?.from || '/dashboard'
 
-      navigate(destination, {
+      const verifyParams = new URLSearchParams({ email })
+
+      navigate(`/verify-email?${verifyParams.toString()}`, {
         replace: true,
+        state: { from: destination },
       })
     } catch (signupError) {
       if (signupError?.fields) {

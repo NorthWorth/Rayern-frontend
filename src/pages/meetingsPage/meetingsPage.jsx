@@ -143,6 +143,7 @@ export default function MeetingsPage() {
       return
     }
 
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- mirrors provider data into local UI state; existing behaviour
     setToast(error)
     clearError()
   }, [error, clearError])

@@ -20,6 +20,7 @@ import logo from '/rayern-favicons.webp'
 
 import { useAuth } from '../../../context/authContext.jsx'
 import FeedbackModal from '../../feedbackModal/feedbackModal.jsx'
+import CookiePreferencesButton from '../../consent/cookiePreferencesButton.jsx'
 
 const items = [
   { to: '/dashboard', label: 'Dashboard', Icon: House },
@@ -115,6 +116,8 @@ export default function Sidebar() {
         </nav>
 
         <div className="sidebar-footer">
+          <CookiePreferencesButton className="sidebar-preferences" />
+
           <button
             className="sidebar-signout"
             type="button"

@@ -11,6 +11,7 @@ import Toast from '../../components/ui/toast/toast.jsx'
 
 import { useProjects } from '../../context/projectContext.jsx'
 import { useClients } from '../../context/clientContext.jsx'
+import { useTemplates } from '../../context/templateContext.jsx'
 
 import styles from './projectsPage.module.css'
 
@@ -31,10 +32,18 @@ const priorityOptions = [
 const initialForm = {
   name: '',
   client: '',
+  template: '',
+  start: '',
   due: '',
   priority: 'Medium',
   status: 'Planning',
   notes: '',
+}
+
+function templateItemCount(template, kind) {
+  return (template.items || []).filter(
+    (item) => item.kind === kind,
+  ).length
 }
 
 export default function ProjectsPage() {
@@ -45,8 +54,16 @@ export default function ProjectsPage() {
     isLoading,
     error,
     addProject,
+    fetchProjects,
     clearError,
   } = useProjects()
+
+  const {
+    templates,
+    isLoading: templatesLoading,
+    deleteTemplate,
+    createProjectFromTemplate,
+  } = useTemplates()
 
   const {
     clients,
@@ -109,10 +126,44 @@ export default function ProjectsPage() {
   const handleChange = (event) => {
     const { name, value } = event.target
 
+    if (name === 'template') {
+      const template = templates.find(
+        (entry) => entry._id === value,
+      )
+
+      setFormValues((currentValues) => ({
+        ...currentValues,
+        template: value,
+        name: template
+          ? template.name
+          : currentValues.name,
+        notes: template
+          ? template.description || ''
+          : currentValues.notes,
+      }))
+
+      return
+    }
+
     setFormValues((currentValues) => ({
       ...currentValues,
       [name]: value,
     }))
+  }
+
+  const handleDeleteTemplate = async (template) => {
+    const confirmed = window.confirm(
+      `Delete the template ${template.name}? Existing projects are not affected.`,
+    )
+
+    if (!confirmed) return
+
+    try {
+      await deleteTemplate(template._id)
+      setToast('Template deleted.')
+    } catch {
+      // TemplateContext exposes the API error.
+    }
   }
 
   const handleSubmit = async (event) => {
@@ -129,22 +180,37 @@ export default function ProjectsPage() {
     setIsSubmitting(true)
 
     try {
-      await addProject({
-        name: formValues.name.trim(),
-        client: formValues.client,
-        dueDate: formValues.due || null,
-        priority: formValues.priority,
-        status: formValues.status,
-        description:
-          formValues.notes.trim(),
-        progress: 0,
-      })
+      if (formValues.template) {
+        await createProjectFromTemplate({
+          template: formValues.template,
+          client: formValues.client,
+          startDate:
+            formValues.start ||
+            new Date().toISOString().slice(0, 10),
+          name: formValues.name.trim(),
+        })
+
+        await fetchProjects()
+      } else {
+        await addProject({
+          name: formValues.name.trim(),
+          client: formValues.client,
+          dueDate: formValues.due || null,
+          priority: formValues.priority,
+          status: formValues.status,
+          description:
+            formValues.notes.trim(),
+          progress: 0,
+        })
+      }
 
       setFormValues(initialForm)
       setIsModalOpen(false)
 
       setToast(
-        'Project created successfully.',
+        formValues.template
+          ? 'Project created from template.'
+          : 'Project created successfully.',
       )
     } catch {
       // ProjectContext handles and exposes the API error.
@@ -550,6 +616,99 @@ export default function ProjectsPage() {
         )}
       </section>
 
+      <section
+        className="panel page-list-panel"
+        style={{ marginTop: '20px' }}
+      >
+        <div className="panel-header">
+          <div>
+            <p className="eyebrow">Reusable shapes</p>
+
+            <h3>Templates</h3>
+          </div>
+        </div>
+
+        {templatesLoading ? (
+          <div className="project-list">
+            <div className="project-row">
+              <div>
+                <strong>Loading templates...</strong>
+
+                <span>Please wait</span>
+              </div>
+            </div>
+          </div>
+        ) : templates.length === 0 ? (
+          <div
+            style={{
+              padding: '28px 20px',
+              textAlign: 'center',
+            }}
+          >
+            <strong>No templates yet</strong>
+
+            <p
+              style={{
+                color: 'var(--text-secondary)',
+                marginTop: '8px',
+              }}
+            >
+              Open a project and choose Save as
+              template to reuse its deliverables and
+              tasks.
+            </p>
+          </div>
+        ) : (
+          <div className="project-list">
+            {templates.map((template) => (
+              <div
+                className="project-row"
+                key={template._id}
+              >
+                <div>
+                  <strong>{template.name}</strong>
+
+                  <span>
+                    {template.description ||
+                      'No description'}
+                  </span>
+                </div>
+
+                <div>
+                  <strong>
+                    {templateItemCount(
+                      template,
+                      'deliverable',
+                    )}{' '}
+                    deliverables
+                  </strong>
+
+                  <span>
+                    {templateItemCount(
+                      template,
+                      'task',
+                    )}{' '}
+                    tasks
+                  </span>
+                </div>
+
+                <div>
+                  <button
+                    className="ghost-btn"
+                    type="button"
+                    onClick={() =>
+                      handleDeleteTemplate(template)
+                    }
+                  >
+                    Delete
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
       <Modal
         open={isModalOpen}
         onClose={closeModal}
@@ -630,37 +789,85 @@ export default function ProjectsPage() {
             required
           />
 
-          <Input
-            label="Due date"
-            name="due"
-            type="date"
-            value={formValues.due}
-            onChange={handleChange}
-          />
-
           <Select
-            label="Priority"
-            name="priority"
-            value={formValues.priority}
+            label="Start from a template"
+            name="template"
+            value={formValues.template}
             onChange={handleChange}
-            options={priorityOptions}
+            options={[
+              {
+                value: '',
+                label: templatesLoading
+                  ? 'Loading templates...'
+                  : 'Blank project',
+              },
+              ...templates.map((template) => ({
+                value: template._id,
+                label: template.name,
+              })),
+            ]}
           />
 
-          <Select
-            label="Status"
-            name="status"
-            value={formValues.status}
-            onChange={handleChange}
-            options={statusOptions}
-          />
+          {formValues.template && (
+            <>
+              <Input
+                label="Start date"
+                name="start"
+                type="date"
+                value={formValues.start}
+                onChange={handleChange}
+              />
 
-          <Textarea
-            label="Notes"
-            name="notes"
-            value={formValues.notes}
-            onChange={handleChange}
-            placeholder="Project context and initial scope."
-          />
+              <p
+                style={{
+                  color: 'var(--text-secondary)',
+                  fontSize: '13px',
+                }}
+              >
+                The template adds its deliverables and
+                tasks with dates measured from this
+                start date.
+              </p>
+            </>
+          )}
+
+          {!formValues.template && (
+            <Input
+              label="Due date"
+              name="due"
+              type="date"
+              value={formValues.due}
+              onChange={handleChange}
+            />
+          )}
+
+          {!formValues.template && (
+            <>
+              <Select
+                label="Priority"
+                name="priority"
+                value={formValues.priority}
+                onChange={handleChange}
+                options={priorityOptions}
+              />
+
+              <Select
+                label="Status"
+                name="status"
+                value={formValues.status}
+                onChange={handleChange}
+                options={statusOptions}
+              />
+
+              <Textarea
+                label="Notes"
+                name="notes"
+                value={formValues.notes}
+                onChange={handleChange}
+                placeholder="Project context and initial scope."
+              />
+            </>
+          )}
         </form>
       </Modal>
 

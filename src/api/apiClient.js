@@ -1,7 +1,7 @@
 import {
-  ACCESS_TOKEN_KEY,
-  REFRESH_TOKEN_KEY,
+  USER_KEY,
   SESSION_EXPIRED_EVENT,
+  clearStoredTokens,
   migrateLegacySessionKeys,
 } from '../utils/sessionKeys.js'
 import {
@@ -17,97 +17,62 @@ const API_URL =
 // surfaces in the dashboard even before any request is attempted.
 validateApiConfig(API_URL)
 
-const GET_CACHE_TTL = 30 * 1000
-const getCache = new Map()
+// ---------------------------------------------------------------------------
+// Token handling.
+//
+// ACCESS TOKEN: memory only, for this tab and this page lifetime. It is
+// never written to localStorage, so script (and any XSS payload) cannot
+// read a long-lived credential from storage.
+//
+// REFRESH TOKEN: never present in JS. The API sets it as an httpOnly,
+// Secure, SameSite cookie scoped to /api/v1/auth. A page reload therefore
+// carries no token; the client restores the session by asking the API to
+// refresh from the cookie.
+// ---------------------------------------------------------------------------
 
-// Move any pre-rebrand KlientBond storage
-// keys to their Rayern equivalents before
-// anything reads session state.
+let accessToken = null
+
+export function setAccessToken(token) {
+  accessToken = typeof token === 'string' && token ? token : null
+}
+
+export function clearAccessToken() {
+  accessToken = null
+}
+
+export function getAccessToken() {
+  return accessToken
+}
+
+// One-time cleanup of tokens older builds stored in localStorage.
 migrateLegacySessionKeys()
 
-// Shared in-flight refresh promise so that
-// concurrent 401s trigger exactly ONE
-// /api/v1/auth/refresh request.
+// Shared in-flight refresh promise so that concurrent 401s trigger
+// exactly ONE /api/v1/auth/refresh request.
 let refreshPromise = null
 
-function isCacheableGet(path, options, token) {
-  return (
-    Boolean(token) &&
-    options.method === 'GET' &&
-    options.cache !== false &&
-    !options.responseType &&
-    !path.startsWith('/auth/') &&
-    !path.startsWith('/public-review/')
-  )
-}
-
-function invalidateCache(path) {
-  const resource = path.split('?')[0]
-  const collection = `/${resource.split('/')[1]}`
-
-  for (const key of getCache.keys()) {
-    if (
-      key === resource ||
-      key.startsWith(`${resource}/`) ||
-      key === collection ||
-      key.startsWith(`${collection}/`)
-    ) {
-      getCache.delete(key)
-    }
-  }
-}
-
-export function clearApiCache() {
-  getCache.clear()
-}
-
-function setTokens(accessToken, refreshToken) {
-  localStorage.setItem(
-    ACCESS_TOKEN_KEY,
-    accessToken,
-  )
-
-  if (refreshToken) {
-    localStorage.setItem(
-      REFRESH_TOKEN_KEY,
-      refreshToken,
-    )
-  }
-}
-
 function clearStoredSession() {
-  localStorage.removeItem(ACCESS_TOKEN_KEY)
-  localStorage.removeItem(
-    REFRESH_TOKEN_KEY,
-  )
+  clearAccessToken()
+  clearStoredTokens()
+
+  if (typeof localStorage !== 'undefined') {
+    localStorage.removeItem(USER_KEY)
+  }
 }
 
-async function performRefresh(retriedStale = false) {
-  const refreshToken =
-    localStorage.getItem(
-      REFRESH_TOKEN_KEY,
-    )
-
-  if (!refreshToken) {
-    const error = new Error(
-      'No refresh token available.',
-    )
-
-    error.status = 401
-
-    throw error
-  }
-
+async function performRefresh() {
+  // The cookie is the credential. `credentials: include` sends it on a
+  // cross-origin request; CORS on the API already allows the SPA origin
+  // with credentials.
   const response = await fetch(
     `${API_URL}/api/v1/auth/refresh`,
     {
       method: 'POST',
+      credentials: 'include',
       headers: {
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({
-        refreshToken,
-      }),
+      body: '{}',
     },
   )
 
@@ -116,38 +81,6 @@ async function performRefresh(retriedStale = false) {
     .catch(() => ({}))
 
   if (!response.ok) {
-    // The backend rotates refresh tokens, so
-    // another tab may have already consumed
-    // the token this attempt used. If storage
-    // now holds a different token, retry once
-    // with it before treating the session as
-    // dead.
-    const latestRefreshToken =
-      localStorage.getItem(
-        REFRESH_TOKEN_KEY,
-      )
-
-    const consumedElsewhere =
-      latestRefreshToken &&
-      latestRefreshToken !== refreshToken
-
-    if (response.status === 401 && !retriedStale) {
-      if (consumedElsewhere) {
-        return performRefresh(true)
-      }
-
-      // A 401 while storage still holds the very
-      // token we just sent means the server saw a
-      // session document that predates our own
-      // last rotation (transient replication lag),
-      // not a genuinely dead token. Retry once
-      // with the same token; the second read sees
-      // the committed hash and either rotates or
-      // rejects for real. Bounded by retriedStale
-      // so this can never loop.
-      return performRefresh(true)
-    }
-
     const error = new Error(
       data?.error?.message ||
         data?.message ||
@@ -155,17 +88,14 @@ async function performRefresh(retriedStale = false) {
     )
 
     error.status = response.status
+    error.code = data?.error?.code
 
     throw error
   }
 
   const result = data?.data || data
 
-  const accessToken = result?.accessToken
-  const newRefreshToken =
-    result?.refreshToken
-
-  if (!accessToken) {
+  if (!result?.accessToken) {
     const error = new Error(
       'Refresh succeeded but no access token was returned.',
     )
@@ -175,34 +105,27 @@ async function performRefresh(retriedStale = false) {
     throw error
   }
 
-  setTokens(accessToken, newRefreshToken)
+  setAccessToken(result.accessToken)
 
-  return accessToken
+  return result.accessToken
 }
 
-// Shared single-flight entry point. AuthContext
-// awaits this same promise during session
-// restoration so concurrent 401s from data
-// providers and /api/v1/auth/me trigger exactly one
-// rotating refresh instead of racing.
+// Shared single-flight entry point. AuthContext awaits this same
+// promise during session restoration so concurrent 401s from data
+// providers and /api/v1/auth/me trigger exactly one rotating refresh
+// instead of racing.
 export function refreshAccessToken() {
   if (!refreshPromise) {
     refreshPromise = performRefresh()
       .catch((error) => {
-        // Only clear the session and force a
-        // logout when the server rejected the
-        // refresh token itself. Transient
-        // failures (network errors, 5xx) keep
-        // the stored session so the next
-        // request can retry the refresh.
-        if (error.status === 401) {
+        // A rejected refresh means the cookie is gone/invalid/expired.
+        // Transient failures (network, 5xx) keep the page state so the
+        // next request can retry.
+        if (error.status === 401 || error.status === 403) {
           clearStoredSession()
-          clearApiCache()
 
           window.dispatchEvent(
-            new CustomEvent(
-              SESSION_EXPIRED_EVENT,
-            ),
+            new CustomEvent(SESSION_EXPIRED_EVENT),
           )
         }
 
@@ -221,29 +144,7 @@ async function request(
   options = {},
   hasRetried = false,
 ) {
-  const token =
-    localStorage.getItem(ACCESS_TOKEN_KEY)
-
-  const canUseCache = isCacheableGet(
-    path,
-    options,
-    token,
-  )
-
-  if (canUseCache) {
-    const cached = getCache.get(path)
-
-    if (
-      cached &&
-      Date.now() - cached.timestamp < GET_CACHE_TTL
-    ) {
-      return cached.data
-    }
-
-    if (cached) {
-      getCache.delete(path)
-    }
-  }
+  const token = accessToken
 
   const headers = {
     ...(options.body instanceof FormData ||
@@ -259,8 +160,7 @@ async function request(
     headers.Authorization = `Bearer ${token}`
   }
 
-  // rawBody is an internal marker only — never
-  // forwarded to fetch.
+  // rawBody is an internal marker only — never forwarded to fetch.
   const fetchOptions = { ...options }
 
   delete fetchOptions.rawBody
@@ -272,16 +172,18 @@ async function request(
       `${API_URL}/api/v1${path}`,
       {
         ...fetchOptions,
+        // Sends the httpOnly refresh cookie to the auth routes.
+        credentials: 'include',
         headers,
       },
     )
   } catch (fetchError) {
     // Network-level failure: offline, DNS, CORS, connection reset.
+    // No message: a browser network error string is not ours to send.
     reportApiFailure({
       kind: 'network_error',
       endpoint: path,
       method: options.method || 'GET',
-      message: fetchError?.message,
     })
 
     throw fetchError
@@ -323,9 +225,8 @@ async function request(
     }
   }
 
-  // On 401 (never for auth endpoints, never
-  // twice for the same request): attempt a
-  // single shared refresh, then retry the
+  // On 401 (never for auth endpoints, never twice for the same
+  // request): attempt a single shared refresh, then retry the
   // original request exactly once.
   if (
     response.status === 401 &&
@@ -335,14 +236,11 @@ async function request(
     try {
       await refreshAccessToken()
     } catch {
-      // Session cleared + event dispatched;
-      // fall through to surface the original
-      // 401 once, without looping.
+      // Session cleared + event dispatched; fall through to surface
+      // the original 401 once, without looping.
     }
 
-    if (
-      localStorage.getItem(ACCESS_TOKEN_KEY)
-    ) {
+    if (getAccessToken()) {
       return request(path, options, true)
     }
   }
@@ -369,8 +267,8 @@ async function request(
     let errorData = data
 
     if (options.responseType === 'blob' && !errorData) {
-      // The failed response body was not read in
-      // blob mode — try to recover the JSON error.
+      // The failed response body was not read in blob mode — try to
+      // recover the JSON error.
       try {
         errorData = await response.clone().json()
       } catch {
@@ -378,30 +276,27 @@ async function request(
       }
     }
 
+    // The API returns ONE envelope: { success:false, error:{ code,
+    // message, fields?, requestId } }. Read that shape only.
+    const apiError = errorData?.error || null
+
     const message =
-      errorData?.error?.message ||
+      apiError?.message ||
       errorData?.message ||
       `Request failed with status ${response.status}`
 
     const error = new Error(message)
 
     error.status = response.status
-    error.code = errorData?.error?.code
+    error.code = apiError?.code || errorData?.code
+    error.fields = apiError?.fields || errorData?.fields
+    error.requestId = apiError?.requestId || null
 
     throw error
   }
 
   if (options.responseType === 'blob') {
     return blob
-  }
-
-  if (canUseCache) {
-    getCache.set(path, {
-      data,
-      timestamp: Date.now(),
-    })
-  } else if (options.method !== 'GET') {
-    invalidateCache(path)
   }
 
   return data

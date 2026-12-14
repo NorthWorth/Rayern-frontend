@@ -138,6 +138,28 @@
   border-top: 1px solid rgba(255, 255, 255, 0.12);
 }
 
+.sidebar-preferences {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font: inherit;
+  color: #cbd5e1;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-weight: 600;
+}
+
+.sidebar-preferences:hover,
+.sidebar-preferences:focus-visible {
+  background: rgba(255, 255, 255, 0.09);
+  color: white;
+  outline: none;
+}
+
 .sidebar-signout {
   display: flex;
   align-items: center;

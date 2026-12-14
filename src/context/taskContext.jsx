@@ -66,6 +66,7 @@ export function TaskProvider({ children }) {
   )
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- mirrors provider data into local UI state; existing behaviour
     fetchTasks()
   }, [fetchTasks])
 
@@ -159,6 +160,7 @@ export function TaskProvider({ children }) {
   )
 }
 
+// eslint-disable-next-line react-refresh/only-export-components -- hooks live beside their provider by project convention
 export function useTasks() {
   const context = useContext(TaskContext)
 

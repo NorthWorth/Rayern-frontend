@@ -1,5 +1,5 @@
 /**
- * Funnel instrumentation and error-reporter budget.
+ * First-party visitor measurement and error-reporter budget.
  *
  * These paths fail silently by design: a wrong payload key is a 400
  * nobody sees, a wrong day key loses a visitor-day, and a counter
@@ -11,28 +11,22 @@
  * `import.meta.env`, which is exactly why the API base is resolved
  * lazily and why the documented production default is asserted here.
  *
- * Run: node scripts/attribution.test.mjs
+ * Run: node scripts/visitorMeasurement.test.mjs
  */
 import { strict as assert } from 'node:assert'
 
 globalThis.fetch = async () => ({ ok: true, status: 202 })
 
-const attribution = await import('../src/utils/attribution.js')
+const measurement = await import('../src/utils/visitorMeasurement.js')
 
 const API = 'https://rayern-backend.onrender.com'
 const VISIT_URL = `${API}/api/v1/visitors/visit`
 const SIGNUP_URL = `${API}/api/v1/auth/signup-intent`
 const DAY_KEY = 'rayern_visitor_beacon_day'
 
-const SIGNUP_KEYS = [
-  'campaign',
-  'medium',
-  'path',
-  'referrerHost',
-  'source',
-  'surface',
-  'visitorId',
-]
+// The whole beacon: an anonymous id and the surface. No UTM source,
+// medium or campaign, no referrer host and no landing path.
+const BEACON_KEYS = ['surface', 'visitorId']
 
 let passed = 0
 const failures = []
@@ -58,6 +52,19 @@ function installEnv({ respond = () => ({ ok: true, status: 202 }) } = {}) {
   const storage = makeStorage()
   const session = makeStorage()
   const calls = []
+
+  // These checks cover the beacons themselves, so the browser starts
+  // with analytics allowed. The gating is proved in
+  // scripts/consent.test.mjs.
+  storage.setItem(
+    'rayern_consent',
+    JSON.stringify({
+      version: 2,
+      choice: 'all',
+      analytics: true,
+      decidedAt: '2026-12-12T09:00:00.000Z',
+    }),
+  )
 
   globalThis.localStorage = storage
   globalThis.sessionStorage = session
@@ -95,10 +102,10 @@ async function check(label, fn) {
 
 console.log('== App visit beacon (surface "app") ==')
 
-await check('posts one beacon with the exact field set the server accepts', async () => {
+await check('posts one beacon with only the visitor id and the surface', async () => {
   const { storage, calls } = installEnv()
 
-  await attribution.recordVisit()
+  await measurement.recordVisit()
 
   const sent = checksFor(VISIT_URL, calls)
 
@@ -106,13 +113,8 @@ await check('posts one beacon with the exact field set the server accepts', asyn
 
   const body = bodyOf(sent[0])
 
-  assert.deepEqual(Object.keys(body).sort(), SIGNUP_KEYS)
+  assert.deepEqual(Object.keys(body).sort(), BEACON_KEYS)
   assert.equal(body.surface, 'app')
-  assert.equal(
-    'landingPath' in body,
-    false,
-    'landingPath is not a visit field (strict schema rejects it)',
-  )
   assert.match(body.visitorId, /^[A-Za-z0-9_-]{8,64}$/)
   assert.equal(storage.getItem(DAY_KEY), today())
 })
@@ -120,9 +122,9 @@ await check('posts one beacon with the exact field set the server accepts', asyn
 await check('does not beacon twice on the same UTC day', async () => {
   const { calls } = installEnv()
 
-  await attribution.recordVisit()
-  await attribution.recordVisit()
-  await attribution.recordVisit()
+  await measurement.recordVisit()
+  await measurement.recordVisit()
+  await measurement.recordVisit()
 
   assert.equal(checksFor(VISIT_URL, calls).length, 1)
 })
@@ -134,25 +136,25 @@ await check('leaves the day unmarked when the server rejects it, then retries', 
     respond: () => (accepting ? { ok: true, status: 202 } : { ok: false, status: 429 }),
   })
 
-  await attribution.recordVisit()
+  await measurement.recordVisit()
 
   // A 429 from the analytics limiter must not burn the day.
   assert.equal(checksFor(VISIT_URL, calls).length, 1)
   assert.equal(storage.getItem(DAY_KEY), null)
 
-  await attribution.recordVisit()
+  await measurement.recordVisit()
 
   assert.equal(checksFor(VISIT_URL, calls).length, 2, 'next load retried')
 
   accepting = true
 
-  await attribution.recordVisit()
+  await measurement.recordVisit()
 
   assert.equal(checksFor(VISIT_URL, calls).length, 3)
   assert.equal(storage.getItem(DAY_KEY), today())
 
   // Marked day: no further attempts.
-  await attribution.recordVisit()
+  await measurement.recordVisit()
 
   assert.equal(checksFor(VISIT_URL, calls).length, 3)
 })
@@ -169,7 +171,7 @@ await check('sends nothing when the visitor id cannot be stored', async () => {
     },
   }
 
-  await attribution.recordVisit()
+  await measurement.recordVisit()
 
   assert.equal(checksFor(VISIT_URL, calls).length, 0)
 })
@@ -177,10 +179,10 @@ await check('sends nothing when the visitor id cannot be stored', async () => {
 await check('adopts the landing page visitor id from ?vid=', async () => {
   const { storage } = installEnv()
 
-  globalThis.location = { search: '?vid=landingvisitorid123', pathname: '/' }
+  globalThis.location = { search: '?vid=landingvisitorid123' }
 
   try {
-    assert.equal(attribution.getOrCreateVisitorId(), 'landingvisitorid123')
+    assert.equal(measurement.getVisitorId(), 'landingvisitorid123')
     assert.equal(storage.getItem('rayern_visitor_id'), 'landingvisitorid123')
   } finally {
     delete globalThis.location
@@ -189,29 +191,23 @@ await check('adopts the landing page visitor id from ?vid=', async () => {
 
 console.log('\n== Signup-intent beacon ==')
 
-await check('sends `path`, never the stored `landingPath` key', async () => {
+await check('posts one signup-intent beacon with the reduced body', async () => {
   const { calls } = installEnv()
 
-  await attribution.recordSignupIntent()
+  await measurement.recordSignupIntent()
 
   const sent = checksFor(SIGNUP_URL, calls)
 
   assert.equal(sent.length, 1)
-
-  const body = bodyOf(sent[0])
-
-  // The server's signup-intent schema is strict and names the field
-  // `path`; sending `landingPath` made every beacon a 400.
-  assert.deepEqual(Object.keys(body).sort(), SIGNUP_KEYS)
-  assert.equal('landingPath' in body, false)
-  assert.equal(body.surface, 'app')
+  assert.deepEqual(Object.keys(bodyOf(sent[0])).sort(), BEACON_KEYS)
+  assert.equal(bodyOf(sent[0]).surface, 'app')
 })
 
 await check('sends at most once per browser session', async () => {
   const { calls } = installEnv()
 
-  await attribution.recordSignupIntent()
-  await attribution.recordSignupIntent()
+  await measurement.recordSignupIntent()
+  await measurement.recordSignupIntent()
 
   assert.equal(checksFor(SIGNUP_URL, calls).length, 1)
 })

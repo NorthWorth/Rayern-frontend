@@ -208,6 +208,31 @@
   box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
 }
 
+.field input[aria-invalid='true'],
+.field select[aria-invalid='true'] {
+  border-color: #dc2626;
+}
+
+.helpText {
+  color: var(--text-secondary);
+  font-size: 0.74rem;
+  line-height: 1.45;
+}
+
+.fieldError {
+  color: #b91c1c;
+  font-size: 0.74rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.verifyActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
 .formActions {
   display: flex;
   justify-content: flex-end;
@@ -398,4 +423,12 @@
   .currentSession {
     margin-left: 56px;
   }
+}
+/* Unverified email: badge + "Resend email" action side by side.
+   Overrides .securityItem > div's grid layout for this row. */
+.securityItem > .securityActions {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
 }

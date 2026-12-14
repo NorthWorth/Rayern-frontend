@@ -15,7 +15,7 @@
 // Bump CACHE_VERSION when you want to force all clients to discard
 // every cache on the next load (e.g. after a breaking asset change).
 
-const CACHE_VERSION = 'rayern-v3'
+const CACHE_VERSION = 'rayern-v5'
 
 const SHELL_CACHE = `${CACHE_VERSION}-shell`
 const ASSET_CACHE = `${CACHE_VERSION}-assets`

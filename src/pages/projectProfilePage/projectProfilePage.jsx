@@ -18,6 +18,7 @@ import Toast from '../../components/ui/toast/toast.jsx'
 
 import { useProjects } from '../../context/projectContext.jsx'
 import { useClients } from '../../context/clientContext.jsx'
+import { useTemplates } from '../../context/templateContext.jsx'
 import { useTasks } from '../../context/taskContext.jsx'
 import { useDeliverables } from '../../context/deliverableContext.jsx'
 
@@ -172,6 +173,8 @@ export default function ProjectProfilePage() {
     isLoading: clientsLoading,
   } = useClients()
 
+  const { saveTemplate } = useTemplates()
+
   const {
     tasks,
     isLoading: tasksLoading,
@@ -202,6 +205,15 @@ export default function ProjectProfilePage() {
     useState(false)
 
   const [isDeleting, setIsDeleting] =
+    useState(false)
+
+  const [isTemplateModalOpen, setIsTemplateModalOpen] =
+    useState(false)
+
+  const [templateName, setTemplateName] =
+    useState('')
+
+  const [isSavingTemplate, setIsSavingTemplate] =
     useState(false)
 
   const [error, setError] =
@@ -400,6 +412,46 @@ export default function ProjectProfilePage() {
     }
   }
 
+  const openTemplateModal = () => {
+    setError('')
+    setTemplateName(project ? project.name : '')
+    setIsTemplateModalOpen(true)
+  }
+
+  const closeTemplateModal = () => {
+    if (isSavingTemplate) return
+
+    setIsTemplateModalOpen(false)
+    setTemplateName('')
+  }
+
+  const handleSaveTemplate = async (event) => {
+    event.preventDefault()
+
+    if (!templateName.trim()) {
+      setError('A template name is required.')
+      return
+    }
+
+    setIsSavingTemplate(true)
+    setError('')
+
+    try {
+      await saveTemplate(id, templateName.trim())
+
+      setIsTemplateModalOpen(false)
+      setTemplateName('')
+      setToast('Template saved.')
+    } catch (requestError) {
+      setError(
+        requestError.message ||
+          'Unable to save the template.',
+      )
+    } finally {
+      setIsSavingTemplate(false)
+    }
+  }
+
   const handleDelete = async () => {
     if (!project || isDeleting) {
       return
@@ -561,6 +613,16 @@ export default function ProjectProfilePage() {
             <div
               className={styles.headerActions}
             >
+              <button
+                className={
+                  styles.secondaryButton
+                }
+                type="button"
+                onClick={openTemplateModal}
+              >
+                Save as template
+              </button>
+
               <button
                 className={
                   styles.secondaryButton
@@ -1304,6 +1366,65 @@ export default function ProjectProfilePage() {
             onChange={handleChange}
             placeholder="Project context and scope."
           />
+        </form>
+      </Modal>
+
+      <Modal
+        open={isTemplateModalOpen}
+        onClose={closeTemplateModal}
+        title="Save as template"
+        subtitle="Reuse this project's shape"
+        footer={
+          <>
+            <button
+              className="ghost-btn"
+              type="button"
+              onClick={closeTemplateModal}
+              disabled={isSavingTemplate}
+            >
+              Cancel
+            </button>
+
+            <button
+              className="primary-btn"
+              type="submit"
+              form="template-form"
+              disabled={isSavingTemplate}
+            >
+              {isSavingTemplate
+                ? 'Saving...'
+                : 'Save template'}
+            </button>
+          </>
+        }
+      >
+        <form
+          id="template-form"
+          className={styles.form}
+          onSubmit={handleSaveTemplate}
+        >
+          <Input
+            label="Template name"
+            name="templateName"
+            value={templateName}
+            onChange={(event) =>
+              setTemplateName(event.target.value)
+            }
+            placeholder="Website sprint"
+            required
+          />
+
+          <p
+            style={{
+              color: 'var(--text-secondary)',
+              fontSize: '13px',
+            }}
+          >
+            The template keeps the deliverables and
+            tasks with dates relative to a start
+            date. Client details, comments and files
+            are not copied.
+          </p>
         </form>
       </Modal>
 

@@ -168,6 +168,52 @@
   color: var(--primary-strong);
 }
 
+.dangerZone {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 22px;
+  border: 1px solid rgba(220, 38, 38, 0.28);
+  border-radius: 18px;
+  background: rgba(220, 38, 38, 0.05);
+}
+
+.dangerCopy {
+  display: grid;
+  gap: 5px;
+}
+
+.dangerCopy h2 {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 1rem;
+}
+
+.dangerCopy p {
+  max-width: 56ch;
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  line-height: 1.55;
+}
+
+.dangerLink {
+  flex: 0 0 auto;
+  padding: 10px 16px;
+  border: 1px solid #b42318;
+  border-radius: 10px;
+  background: #b42318;
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.dangerLink:hover {
+  background: #961b13;
+}
+
 .versionBadge {
   flex: 0 0 auto;
   padding: 5px 11px;
@@ -203,6 +249,11 @@
 @media (max-width: 760px) {
   .settingsGrid {
     grid-template-columns: 1fr;
+  }
+
+  .dangerZone {
+    flex-direction: column;
+    align-items: flex-start;
   }
 
   .intro {

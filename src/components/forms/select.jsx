@@ -1,6 +1,6 @@
 import styles from './formControls.module.css'
 
-export default function Select({ label, name, value, onChange, options, error, required, placeholder, ...rest }) {
+export default function Select({ label, name, value, onChange, options, error, required, placeholder, optional = false, ...rest }) {
   return (
     <label className={styles.field}>
       <span className={styles.label}>
@@ -17,7 +17,9 @@ export default function Select({ label, name, value, onChange, options, error, r
         {...rest}
       >
         {placeholder ? (
-          <option value="" disabled>
+          // An optional field needs an empty choice the user can return to;
+          // a required field keeps the placeholder non-selectable.
+          <option value="" disabled={!optional}>
             {placeholder}
           </option>
         ) : null}

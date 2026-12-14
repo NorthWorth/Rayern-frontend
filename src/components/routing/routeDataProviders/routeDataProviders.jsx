@@ -9,6 +9,7 @@ import { NotificationProvider } from '../../../context/notificationContext.jsx'
 import { ProjectProvider } from '../../../context/projectContext.jsx'
 import { TaskProvider } from '../../../context/taskContext.jsx'
 import { FollowUpProvider } from '../../../context/followUpContext.jsx'
+import { TemplateProvider } from '../../../context/templateContext.jsx'
 
 function withProvider(content, Provider) {
   return <Provider>{content}</Provider>
@@ -32,15 +33,17 @@ export default function RouteDataProviders() {
   const isReview = pathname.startsWith('/review/')
   const isMeetings = pathname === '/meetings'
 
-  if (isDashboard || isClients || isClientProfile || isProjects || isProjectProfile) {
+  // Follow-ups expose optional links to these records, so the same providers
+  // (and therefore the same owner-scoped API lists) are mounted here too.
+  if (isDashboard || isClients || isClientProfile || isProjects || isProjectProfile || isFollowUps) {
     content = withProvider(content, ClientProvider)
   }
 
-  if (isDashboard || isClientProfile || isProjectProfile || isDeliverables || isReview) {
+  if (isDashboard || isClientProfile || isProjectProfile || isDeliverables || isReview || isFollowUps) {
     content = withProvider(content, DeliverableProvider)
   }
 
-  if (isDashboard || isProjectProfile || isTasks || isTaskProfile) {
+  if (isDashboard || isProjectProfile || isTasks || isTaskProfile || isFollowUps) {
     content = withProvider(content, TaskProvider)
   }
 
@@ -48,11 +51,25 @@ export default function RouteDataProviders() {
     content = withProvider(content, FollowUpProvider)
   }
 
-  if (isDashboard || isProjects || isProjectProfile || isTasks || isTaskProfile || isDeliverables) {
+  if (
+    isDashboard ||
+    isProjects ||
+    isProjectProfile ||
+    isTasks ||
+    isTaskProfile ||
+    isDeliverables ||
+    isFollowUps
+  ) {
     content = withProvider(content, ProjectProvider)
   }
 
-  if (isLeads) {
+  // Project templates are listed on the projects page and saved from a
+  // project profile.
+  if (isProjects || isProjectProfile) {
+    content = withProvider(content, TemplateProvider)
+  }
+
+  if (isLeads || isFollowUps) {
     content = withProvider(content, LeadProvider)
   }
 

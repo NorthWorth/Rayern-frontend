@@ -10,28 +10,38 @@
     "preview": "vite preview",
     "test:review": "node scripts/publicReviewRender.test.mjs && node scripts/reviewFlow.test.mjs",
     "test:headers": "node scripts/securityHeaders.test.mjs",
-    "test:attribution": "node scripts/attribution.test.mjs",
-    "test": "npm run test:review && npm run test:headers && npm run test:attribution"
+    "test:visitor-measurement": "node scripts/visitorMeasurement.test.mjs",
+    "test:consent": "node scripts/consent.test.mjs",
+    "test:tokens": "node scripts/tokenStorage.test.mjs",
+    "test:delete-account": "node scripts/deleteAccount.test.mjs",
+    "test:followups": "node --test scripts/followUpRelations.test.mjs",
+    "test:corrections": "node --test scripts/corrections.test.mjs",
+    "test:unsubscribe": "node scripts/unsubscribePage.test.mjs",
+    "test": "npm run test:review && npm run test:headers && npm run test:consent && npm run test:visitor-measurement && npm run test:tokens && npm run test:delete-account && npm run test:followups && npm run test:corrections && npm run test:unsubscribe"
   },
   "dependencies": {
     "@phosphor-icons/react": "^2.1.10",
     "@vercel/analytics": "^2.0.1",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
-    "react-router-dom": "^7.18.2"
+    "react-router-dom": "^7.18.7"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^5.2.0",
-    "eslint": "^10.6.0",
+    "eslint": "^10.16.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.3",
     "globals": "^17.7.0",
-    "vite": "^7.1.0"
+    "vite": "^7.3.8"
   },
   "allowScripts": {
     "esbuild@0.28.1": true
+  },
+  "overrides": {
+    "cross-spawn": "^7.1.1",
+    "zod": "^4.6.7"
   }
 }
