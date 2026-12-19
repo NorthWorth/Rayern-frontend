@@ -1,6 +1,7 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
 
 import { useAuth } from '../../../context/authContext.jsx'
+import EmailVerificationModal from '../../emailVerificationModal/emailVerificationModal.jsx'
 
 export default function ProtectedRoute() {
   const { isAuthenticated, isLoading } = useAuth()
@@ -32,5 +33,10 @@ export default function ProtectedRoute() {
     )
   }
 
-  return <Outlet />
+  return (
+    <>
+      <Outlet />
+      <EmailVerificationModal />
+    </>
+  )
 }

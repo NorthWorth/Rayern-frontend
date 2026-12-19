@@ -12,6 +12,11 @@ export const USER_KEY = 'rayern_user'
 
 export const SESSION_EXPIRED_EVENT = 'rayern:session-expired'
 
+// The API answered 403 EMAIL_VERIFICATION_REQUIRED: the grace period is
+// over, so the reminder becomes a mandatory verification modal.
+export const EMAIL_VERIFICATION_REQUIRED_EVENT =
+  'rayern:email-verification-required'
+
 // Token keys written by earlier versions (Rayern and the pre-rebrand
 // KlientBond names). They are removed on load; the value is never read.
 export const LEGACY_TOKEN_KEYS = [

@@ -166,6 +166,11 @@
   font-size: 0.8rem;
 }
 
+.formActions button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 .formActions {
   display: flex;
   align-items: center;

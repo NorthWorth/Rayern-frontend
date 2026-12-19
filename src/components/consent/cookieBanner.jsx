@@ -117,8 +117,8 @@ export default function CookieBanner() {
                   <strong>Analytics</strong>
                   <span>
                     Helps us understand how people use Rayern, including
-                    website visits, page views and how many visitors go
-                    on to create an account.
+                    website visits, page views, how many visitors go on
+                    to create an account, and anonymous error reports.
                   </span>
                   <span className={styles.optionState}>
                     {currentAnalytics ? 'On' : 'Off'}

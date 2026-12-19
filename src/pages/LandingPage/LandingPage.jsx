@@ -11,17 +11,23 @@ import ProductPreview from './components/ProductPreview/ProductPreview.jsx'
 import CTA from './components/CTA/CTA.jsx'
 import Footer from './components/Footer/Footer.jsx'
 
+import { useConsent } from '../../context/consentContext.jsx'
 import { recordVisit } from '../../utils/visitorMeasurement.js'
 
 import styles from './LandingPage.module.css'
 
 export default function LandingPage() {
+  const { analytics } = useConsent()
+
   // First-party visitor measurement: fire-and-forget visit beacon with
   // surface "landing" so the dashboard can distinguish landing-page
-  // visitors from SPA visitors. Never blocks rendering.
+  // visitors from SPA visitors. Re-runs when the banner enables
+  // analytics; the once-per-day guard prevents duplicates.
   useEffect(() => {
-    recordVisit('landing')
-  }, [])
+    if (analytics) {
+      recordVisit('landing')
+    }
+  }, [analytics])
 
   return (
     <div className={styles.page}>

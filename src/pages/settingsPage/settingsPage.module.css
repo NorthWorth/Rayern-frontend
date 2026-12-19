@@ -205,13 +205,117 @@
   border-radius: 10px;
   background: #b42318;
   color: #fff;
+  font: inherit;
   font-size: 0.8rem;
   font-weight: 700;
   text-decoration: none;
+  cursor: pointer;
 }
 
 .dangerLink:hover {
   background: #961b13;
+}
+
+/* Delete-account modal */
+
+.deleteForm {
+  display: grid;
+  gap: 14px;
+}
+
+.deleteWarning {
+  display: flex;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid rgba(220, 38, 38, 0.42);
+  border-radius: 12px;
+  background: rgba(220, 38, 38, 0.07);
+  color: #b42318;
+}
+
+.deleteWarningIcon {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: rgba(220, 38, 38, 0.12);
+}
+
+.deleteWarning p {
+  margin: 0;
+  color: #b42318;
+  font-size: 0.84rem;
+  line-height: 1.55;
+}
+
+.deleteField {
+  display: grid;
+  gap: 6px;
+}
+
+.deleteField label {
+  color: var(--text-secondary);
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.deleteField input {
+  width: 100%;
+  padding: 11px 13px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.85rem;
+}
+
+.deleteField input:focus-visible {
+  outline: 3px solid rgba(79, 70, 229, 0.2);
+  outline-offset: 1px;
+}
+
+.deleteError {
+  margin: 0;
+  padding: 10px 13px;
+  border: 1px solid rgba(220, 38, 38, 0.3);
+  border-radius: 10px;
+  background: rgba(220, 38, 38, 0.06);
+  color: #b42318;
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+.deleteHint {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.74rem;
+  line-height: 1.55;
+}
+
+.deleteButton {
+  padding: 12px 18px;
+  border: 1px solid #b42318;
+  border-radius: 10px;
+  background: #b42318;
+  color: #fff;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.deleteButton:hover:not(:disabled) {
+  background: #961b13;
+}
+
+.deleteButton:disabled {
+  border-color: var(--border);
+  background: var(--surface);
+  color: var(--text-secondary);
+  cursor: not-allowed;
 }
 
 .versionBadge {

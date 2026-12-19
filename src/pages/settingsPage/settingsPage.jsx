@@ -1,19 +1,28 @@
-import { Link } from 'react-router-dom'
-import { CaretRight } from '@phosphor-icons/react'
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { CaretRight, WarningOctagon } from '@phosphor-icons/react'
 import PageLayout from '../../components/layout/pageLayout/pageLayout.jsx'
 import PageSection from '../../components/ui/pageSection/pageSection.jsx'
+import Modal from '../../components/ui/modal/modal.jsx'
+import { useAuth } from '../../context/authContext.jsx'
+import api from '../../api/apiClient.js'
+import {
+  clearAccountBrowserData,
+  isDeleteConfirmationValid,
+  runAccountDeletion,
+} from '../../utils/deleteAccount.js'
 import { APP_VERSION, WHATS_NEW } from '../../version.js'
 import styles from './settingsPage.module.css'
 
 const settingsSections = [
   {
-    title: 'Workspace',
-    description: 'Manage your workspace identity and general preferences.',
+    title: 'Organisation',
+    description: 'Manage your organisation identity and general preferences.',
     items: [
       {
         id: 'workspace',
-        title: 'Workspace settings',
-        description: 'Workspace name, branding, and general information.',
+        title: 'Organisation settings',
+        description: 'Organisation name, branding, and general information.',
         icon: '▦',
         to: '/settings/workspace',
       },
@@ -55,10 +64,77 @@ const settingsSections = [
 ]
 
 export default function SettingsPage() {
+  const navigate = useNavigate()
+  const { user, logout } = useAuth()
+
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false)
+  const [typedEmail, setTypedEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [deleteError, setDeleteError] = useState('')
+  const [isDeleting, setIsDeleting] = useState(false)
+
+  const accountEmail = user?.email ?? ''
+
+  const canDelete =
+    !isDeleting &&
+    isDeleteConfirmationValid({
+      typedEmail,
+      accountEmail,
+      password,
+    })
+
+  const closeDelete = () => {
+    if (isDeleting) {
+      return
+    }
+
+    setIsDeleteOpen(false)
+    setTypedEmail('')
+    setPassword('')
+    setDeleteError('')
+  }
+
+  const handleDelete = async (event) => {
+    event.preventDefault()
+
+    if (!canDelete) {
+      return
+    }
+
+    setIsDeleting(true)
+    setDeleteError('')
+
+    const result = await runAccountDeletion({
+      typedEmail,
+      accountEmail,
+      password,
+      // The API takes the password only; the account is always the
+      // signed-in caller.
+      requestDelete: ({ password: currentPassword }) =>
+        api.delete('/account', {
+          body: JSON.stringify({ password: currentPassword }),
+        }),
+      clearData: () => clearAccountBrowserData(),
+    })
+
+    if (!result.ok) {
+      // Keep the session and the modal open, show what the server said.
+      setDeleteError(result.error)
+      setIsDeleting(false)
+      return
+    }
+
+    // Nothing is left to sign out of. This only resets in-memory state so
+    // no part of the app still thinks it has a user.
+    await logout()
+
+    navigate('/account-deleted', { replace: true })
+  }
+
   return (
     <PageLayout
       title="Settings"
-      subtitle="Workspace preferences"
+      subtitle="Organisation preferences"
     >
       <PageSection>
         <div className={styles.page}>
@@ -69,11 +145,11 @@ export default function SettingsPage() {
               </span>
 
               <h2>
-                Configure your Rayern workspace
+                Configure your Rayern organisation
               </h2>
 
               <p>
-                Manage your workspace, account,
+                Manage your organisation, account,
                 notifications, and subscription from
                 one place.
               </p>
@@ -135,8 +211,9 @@ export default function SettingsPage() {
             ))}
           </div>
 
-          {/* Account deletion is deliberately separate from the normal
-              settings cards: it is permanent and needs a clear warning. */}
+          {/* Account deletion is deliberately separate from the
+              normal settings cards: it is permanent and needs a clear
+              warning. The delete step itself is a modal. */}
           <section
             className={styles.dangerZone}
             aria-labelledby="danger-zone-title"
@@ -148,16 +225,17 @@ export default function SettingsPage() {
 
               <p>
                 Permanently delete your account and everything in your
-                workspace. This cannot be undone.
+                organisation. This cannot be undone.
               </p>
             </div>
 
-            <Link
+            <button
               className={styles.dangerLink}
-              to="/settings/delete-account"
+              type="button"
+              onClick={() => setIsDeleteOpen(true)}
             >
               Delete account
-            </Link>
+            </button>
           </section>
 
           <section
@@ -193,6 +271,103 @@ export default function SettingsPage() {
           </section>
         </div>
       </PageSection>
+
+      <Modal
+        open={isDeleteOpen}
+        onClose={closeDelete}
+        title="Delete your account"
+        subtitle="Permanent action"
+        footer={
+          <>
+            <button
+              className="ghost-btn"
+              type="button"
+              onClick={closeDelete}
+              disabled={isDeleting}
+            >
+              Cancel
+            </button>
+
+            <button
+              className={styles.deleteButton}
+              type="submit"
+              form="delete-account-form"
+              disabled={!canDelete}
+            >
+              {isDeleting
+                ? 'Deleting your account…'
+                : 'Delete my account'}
+            </button>
+          </>
+        }
+      >
+        <form
+          id="delete-account-form"
+          className={styles.deleteForm}
+          onSubmit={handleDelete}
+          autoComplete="off"
+          noValidate
+        >
+          <div className={styles.deleteWarning} role="alert">
+            <div
+              className={styles.deleteWarningIcon}
+              aria-hidden="true"
+            >
+              <WarningOctagon size={20} weight="fill" />
+            </div>
+
+            <p>
+              <strong>This cannot be undone.</strong> We cannot recover a
+              deleted account or its data.
+            </p>
+          </div>
+
+          <div className={styles.deleteField}>
+            <label htmlFor="deleteEmail">
+              Type your account email
+            </label>
+
+            <input
+              id="deleteEmail"
+              name="deleteEmail"
+              type="email"
+              autoComplete="off"
+              placeholder="you@example.com"
+              value={typedEmail}
+              onChange={(event) => setTypedEmail(event.target.value)}
+              disabled={isDeleting}
+            />
+          </div>
+
+          <div className={styles.deleteField}>
+            <label htmlFor="deletePassword">
+              Your current password
+            </label>
+
+            <input
+              id="deletePassword"
+              name="deletePassword"
+              type="password"
+              autoComplete="new-password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              disabled={isDeleting}
+            />
+          </div>
+
+          {deleteError ? (
+            <p className={styles.deleteError} role="alert">
+              {deleteError}
+            </p>
+          ) : null}
+
+          <p className={styles.deleteHint}>
+            The button stays disabled until the email and password both
+            match. If your organisation has other members, remove them first.
+            The only admin account cannot be deleted.
+          </p>
+        </form>
+      </Modal>
     </PageLayout>
   )
 }

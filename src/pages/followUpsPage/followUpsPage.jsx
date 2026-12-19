@@ -3,6 +3,7 @@ import { Plus } from '@phosphor-icons/react'
 import PageLayout from '../../components/layout/pageLayout/pageLayout.jsx'
 import PageSection from '../../components/ui/pageSection/pageSection.jsx'
 import Modal from '../../components/ui/modal/modal.jsx'
+import EmptyState from '../../components/ui/emptyState/emptyState.jsx'
 import Select from '../../components/forms/select.jsx'
 import Toast from '../../components/ui/toast/toast.jsx'
 import { useFollowUps } from '../../context/followUpContext.jsx'
@@ -186,6 +187,14 @@ export default function FollowUpsPage() {
             standalone follow-up.
           </p>
         ) : null}
+        {followUps.length === 0 && !isLoading ? (
+          <EmptyState
+            title="No follow-ups yet"
+            description="Follow-ups appear here when work goes quiet or waits on a review. Chase a client or a task and it shows up here."
+            actionLabel="New follow-up"
+            onAction={() => setIsCreateOpen(true)}
+          />
+        ) : (
         <ul className={styles.list}>
           {followUps.map((f) => (
             <li key={f._id || f.id} className={styles.item}>
@@ -211,7 +220,7 @@ export default function FollowUpsPage() {
             </li>
           ))}
         </ul>
-        {followUps.length === 0 && !isLoading ? <p>No follow-ups yet.</p> : null}
+        )}
       </PageSection>
 
       <Modal open={isCreateOpen} onClose={() => setIsCreateOpen(false)} title="New follow-up" subtitle="Standalone or linked to an existing record" footer={

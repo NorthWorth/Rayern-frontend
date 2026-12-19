@@ -128,7 +128,7 @@ export default function SignupPage() {
 
     if (!workspaceName) {
       localErrors.workspaceName =
-        'Workspace name is required.'
+        'Organisation name is required.'
     }
 
     if (!form.password) {
@@ -212,7 +212,7 @@ export default function SignupPage() {
             </div>
 
             <div>
-              <strong>RATERN</strong>
+              <strong>Rayern</strong>
               <span>Client workspace</span>
             </div>
           </div>
@@ -322,7 +322,7 @@ export default function SignupPage() {
 
             <div className={styles.formHeader}>
               <span className={styles.eyebrow}>
-                Create your workspace
+                Create your organisation
               </span>
 
               <h2>Create your account</h2>
@@ -409,7 +409,7 @@ export default function SignupPage() {
 
               <div className={styles.field}>
                 <label htmlFor="workspaceName">
-                  Workspace name
+                  Organisation name
                 </label>
 
                 <input
@@ -418,7 +418,7 @@ export default function SignupPage() {
                   type="text"
                   value={form.workspaceName}
                   onChange={handleChange}
-                  placeholder="Your business or workspace"
+                  placeholder="Your business or organisation"
                   autoComplete="organization"
                   disabled={isSubmitting}
                   aria-invalid={Boolean(
@@ -613,11 +613,6 @@ export default function SignupPage() {
                 Sign in
               </Link>
             </div>
-
-            <p className={styles.legal}>
-              By creating an account, you agree to
-              Rayern's terms and privacy policy.
-            </p>
           </div>
         </section>
       </div>

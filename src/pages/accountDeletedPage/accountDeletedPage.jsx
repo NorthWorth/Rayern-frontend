@@ -16,8 +16,8 @@ export default function AccountDeletedPage() {
           <h2>Your account has been deleted</h2>
 
           <p>
-            Your account, your workspace and its data are gone. This cannot be
-            undone.
+            Your account, your organisation and its data are gone. This cannot
+            be undone.
           </p>
 
           <p>

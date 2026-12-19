@@ -1,10 +1,8 @@
-import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeft } from '@phosphor-icons/react'
 
 import PageLayout from '../../components/layout/pageLayout/pageLayout.jsx'
 import PageSection from '../../components/ui/pageSection/pageSection.jsx'
-import Toast from '../../components/ui/toast/toast.jsx'
 
 import styles from './notificationSettingsPage.module.css'
 
@@ -87,30 +85,6 @@ const CATEGORY_SECTIONS = [
 ]
 
 export default function NotificationSettingsPage() {
-  const [preferences, setPreferences] =
-    useState(DEFAULT_PREFERENCES)
-
-  const [toast, setToast] = useState('')
-
-  const change = (event) => {
-    const { name, checked } = event.target
-
-    setPreferences((current) => ({
-      ...current,
-      [name]: checked,
-    }))
-  }
-
-  const resetToDefaults = () => {
-    setPreferences(DEFAULT_PREFERENCES)
-    setToast('Notification settings reset to defaults')
-  }
-
-  const savePreferences = (event) => {
-    event.preventDefault()
-    setToast('Notification preferences saved')
-  }
-
   return (
     <PageLayout
       title="Notification Settings"
@@ -126,141 +100,139 @@ export default function NotificationSettingsPage() {
             Back to settings
           </Link>
 
-          <form onSubmit={savePreferences}>
-            {CATEGORY_SECTIONS.map(
-              (section) => (
-                <section
-                  className={styles.section}
-                  key={section.title}
+          <div role="status">
+            <p className={styles.localHint}>
+              Notification preferences are not connected yet.
+              These controls are shown for preview only and
+              cannot be saved.
+            </p>
+          </div>
+
+          {CATEGORY_SECTIONS.map(
+            (section) => (
+              <section
+                className={styles.section}
+                key={section.title}
+              >
+                <div
+                  className={
+                    styles.sectionHeader
+                  }
                 >
-                  <div
-                    className={
-                      styles.sectionHeader
-                    }
-                  >
-                    <div>
-                      <span
+                  <div>
+                    <span
+                      className={
+                        styles.eyebrow
+                      }
+                    >
+                      {section.eyebrow}
+                    </span>
+
+                    <h2>
+                      {section.title}
+                    </h2>
+
+                    <p>
+                      {
+                        section.description
+                      }
+                    </p>
+                  </div>
+                </div>
+
+                <div
+                  className={
+                    styles.preferencesList
+                  }
+                >
+                  {section.items.map(
+                    (item) => (
+                      <label
                         className={
-                          styles.eyebrow
+                          styles.preferenceRow
                         }
+                        key={item.name}
+                        htmlFor={`preference-${item.name}`}
                       >
-                        {section.eyebrow}
-                      </span>
-
-                      <h2>
-                        {section.title}
-                      </h2>
-
-                      <p>
-                        {
-                          section.description
-                        }
-                      </p>
-                    </div>
-                  </div>
-
-                  <div
-                    className={
-                      styles.preferencesList
-                    }
-                  >
-                    {section.items.map(
-                      (item) => (
-                        <label
+                        <div
                           className={
-                            styles.preferenceRow
+                            styles.preferenceCopy
                           }
-                          key={item.name}
-                          htmlFor={`preference-${item.name}`}
                         >
-                          <div
-                            className={
-                              styles.preferenceCopy
-                            }
-                          >
-                            <strong>
-                              {item.label}
-                            </strong>
+                          <strong>
+                            {item.label}
+                          </strong>
 
-                            <span>
-                              {
-                                item.description
-                              }
-                            </span>
-                          </div>
-
-                          <input
-                            id={`preference-${item.name}`}
-                            type="checkbox"
-                            name={item.name}
-                            checked={
-                              preferences[
-                                item.name
-                              ]
+                          <span>
+                            {
+                              item.description
                             }
-                            onChange={change}
-                            className={
-                              styles.toggleInput
-                            }
-                          />
+                          </span>
+                        </div>
 
-                          <span
-                            className={
-                              styles.toggle
-                            }
-                            aria-hidden="true"
-                          />
-                        </label>
-                      ),
-                    )}
-                  </div>
-                </section>
-              ),
-            )}
+                        <input
+                          id={`preference-${item.name}`}
+                          type="checkbox"
+                          name={item.name}
+                          defaultChecked={
+                            DEFAULT_PREFERENCES[
+                              item.name
+                            ]
+                          }
+                          disabled
+                          className={
+                            styles.toggleInput
+                          }
+                        />
 
-            <section
-              className={styles.section}
+                        <span
+                          className={
+                            styles.toggle
+                          }
+                          aria-hidden="true"
+                        />
+                      </label>
+                    ),
+                  )}
+                </div>
+              </section>
+            ),
+          )}
+
+          <section
+            className={styles.section}
+          >
+            <p
+              className={styles.localHint}
             >
-              <p
-                className={styles.localHint}
-              >
-                Preferences are stored in this
-                browser session until
-                notification delivery is
-                connected.
-              </p>
+              Notification delivery is not connected yet.
+              Nothing on this page is saved.
+            </p>
 
-              <div
-                className={
-                  styles.formActions
-                }
+            <div
+              className={
+                styles.formActions
+              }
+            >
+              <button
+                className="ghost-btn"
+                type="button"
+                disabled
               >
-                <button
-                  className="ghost-btn"
-                  type="button"
-                  onClick={resetToDefaults}
-                >
-                  Reset to defaults
-                </button>
+                Reset to defaults
+              </button>
 
-                <button
-                  className="primary-btn"
-                  type="submit"
-                >
-                  Save Changes
-                </button>
-              </div>
-            </section>
-          </form>
+              <button
+                className="primary-btn"
+                type="button"
+                disabled
+              >
+                Save Changes
+              </button>
+            </div>
+          </section>
         </div>
       </PageSection>
-
-      <Toast
-        title="Notifications"
-        message={toast}
-        visible={Boolean(toast)}
-        onClose={() => setToast('')}
-      />
     </PageLayout>
   )
 }

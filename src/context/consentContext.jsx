@@ -13,7 +13,6 @@ import {
   saveConsent,
   withdrawConsent,
 } from '../utils/consent.js'
-import { recordVisit } from '../utils/visitorMeasurement.js'
 
 const ConsentContext = createContext(null)
 
@@ -42,11 +41,9 @@ export function ConsentProvider({ children }) {
         : 'Your cookie choice is saved. Analytics is off.',
     )
 
-    // Start the allowed measurement now, so the choice takes effect
-    // without a reload. It is a no-op when analytics is not allowed.
-    if (saved.analytics) {
-      recordVisit()
-    }
+    // The mounted App/LandingPage visit effect watches `analytics`, so
+    // allowing measurement takes effect without a reload and keeps the
+    // correct surface label.
   }, [])
 
   const withdraw = useCallback(() => {

@@ -223,6 +223,32 @@
   font-weight: 900;
 }
 
+.features li.upcomingFeature {
+  color: var(--text-secondary);
+}
+
+.features li.upcomingFeature > svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: #7c3aed;
+}
+
+.upcomingFeatureText {
+  display: grid;
+  gap: 2px;
+}
+
+.upcomingFeatureText strong {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.upcomingNote {
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+  line-height: 1.35;
+}
+
 .planCard > button {
   width: 100%;
 }

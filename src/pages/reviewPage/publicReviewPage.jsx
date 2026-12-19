@@ -410,15 +410,22 @@ export default function PublicReviewPage() {
       ? deliverable.project
       : null
 
-  // Workspace branding is a paid feature: the API only sends it when
-  // the workspace is entitled AND has enabled it. Otherwise the page
-  // uses Rayern's own brand.
+  // Organisation branding is a paid feature: the API only sends it
+  // when the organisation is entitled AND has enabled it. Otherwise
+  // the page uses Rayern's own brand.
   const workspaceName =
     typeof deliverable.workspaceBranding?.name ===
       'string' &&
     deliverable.workspaceBranding.name.trim()
       ? deliverable.workspaceBranding.name.trim()
       : 'Rayern'
+
+  const workspaceLogo =
+    typeof deliverable.workspaceBranding?.logoUrl ===
+      'string' &&
+    deliverable.workspaceBranding.logoUrl.trim()
+      ? deliverable.workspaceBranding.logoUrl.trim()
+      : null
 
   const status =
     deliverable.status
@@ -455,8 +462,18 @@ export default function PublicReviewPage() {
               }
               aria-hidden="true"
             >
-              {workspaceName[0]?.toUpperCase() ??
-                'R'}
+              {workspaceLogo ? (
+                <img
+                  className={
+                    styles.brandLogo
+                  }
+                  src={workspaceLogo}
+                  alt=""
+                />
+              ) : (
+                workspaceName[0]?.toUpperCase() ??
+                'R'
+              )}
             </div>
 
             <div>

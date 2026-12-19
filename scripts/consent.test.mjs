@@ -8,8 +8,8 @@
  *   * the choice survives a reload;
  *   * withdrawing later turns it off and clears its stored data;
  *   * no referral source, UTM value or landing path is ever recorded;
- *   * a rejection breaks neither error reporting nor the session
- *     cookie;
+ *   * a rejection blocks optional error reports but never touches
+ *     the session cookie;
  *   * the signup question "How did you hear about Rayern?" still
  *     appears and is still submitted unchanged.
  *
@@ -361,7 +361,7 @@ await check('a previous session profile is kept', () => {
   assert.ok(storage.getItem('rayern_consent'))
 })
 
-await check('error reports still go out', async () => {
+await check('error reports wait for analytics consent', async () => {
   const { calls } = installEnv()
 
   consent.saveConsent({ analytics: false })
@@ -378,8 +378,24 @@ await check('error reports still go out', async () => {
 
   assert.equal(
     calls.filter((call) => call.url === ERRORS_URL).length,
+    0,
+    'no error report before analytics consent',
+  )
+
+  consent.saveConsent({ analytics: true })
+
+  reporter.reportApiFailure({
+    kind: 'api_error',
+    endpoint: '/clients',
+    method: 'GET',
+    status: 500,
+    message: 'Something went wrong',
+  })
+
+  assert.equal(
+    calls.filter((call) => call.url === ERRORS_URL).length,
     1,
-    'error handling must not depend on consent',
+    'error reporting works after analytics consent',
   )
 })
 

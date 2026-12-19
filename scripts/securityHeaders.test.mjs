@@ -78,6 +78,21 @@ check('a Referrer-Policy is configured', () => {
   if (!value || !value.trim()) throw new Error('no Referrer-Policy configured')
 })
 
+check('the CSP img-src allows Cloudinary review images', () => {
+  const csp = headerValue('Content-Security-Policy') ?? ''
+  const imgSrc = /img-src\s+([^;]+)/.exec(csp)
+
+  if (!imgSrc) throw new Error(`img-src missing from: ${csp}`)
+
+  const origins = imgSrc[1].trim().split(/\s+/)
+
+  if (!origins.includes('https://res.cloudinary.com')) {
+    throw new Error(
+      `img-src must allow https://res.cloudinary.com; got: ${imgSrc[1].trim()}`,
+    )
+  }
+})
+
 check('the CSP does not use unsafe-eval or a wildcard default', () => {
   const csp = headerValue('Content-Security-Policy') ?? ''
   if (/'unsafe-eval'/.test(csp)) throw new Error("CSP allows 'unsafe-eval'")

@@ -21,10 +21,15 @@
 // re-scrubs every field again (defence in depth); the client does not
 // keep a second copy.
 //
+// CONSENT: reports are optional analytics, so nothing is sent until
+// analytics consent is on. The error path itself never depends on consent.
+//
 // BOUNDING: at most MAX_REPORTS_PER_SESSION reports per browser
 // session; unexpected_response is deduped per path; the reporter
 // never reports failures of its own endpoint (no loops); sending is
 // fire-and-forget and must never throw into app code.
+
+import { hasConsent } from './consent.js'
 
 // VITE_API_URL is inlined by Vite at build time. It is read inside a
 // try so the literal `import.meta.env.VITE_API_URL` still gets
@@ -126,6 +131,8 @@ function shortMessage(value) {
 }
 
 function send(report) {
+  if (!hasConsent('analytics')) return
+
   if (overBudget()) return
 
   if (report.kind === 'config_error' || report.kind === 'network_error') {

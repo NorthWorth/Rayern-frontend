@@ -7,14 +7,15 @@
 // counts as "no choice yet".
 //
 // Necessary storage is never gated here. The refresh cookie
-// (rayern_refresh), the stored display profile (rayern_user), the
-// error-report counter and the PWA cache keep the app working.
+// (rayern_refresh), the stored display profile (rayern_user) and the
+// PWA cache keep the app working.
 //
 // Optional storage, owned by the analytics purpose: the random visitor
-// id, the once-a-day beacon marker and the once-a-session signup-intent
-// marker. The visitor id only exists so a visit can be counted and so a
-// later signup can be joined to it; it carries no referral source, no
-// campaign tag and no landing path.
+// id, the once-a-day beacon marker, the once-a-session signup-intent
+// marker and the error-report session counter. The visitor id only
+// exists so a visit can be counted and so a later signup can be joined
+// to it; it carries no referral source, no campaign tag and no landing
+// path.
 
 export const CONSENT_STORAGE_KEY = 'rayern_consent'
 
@@ -27,7 +28,10 @@ export const ANALYTICS_LOCAL_KEYS = [
   'rayern_visitor_beacon_day',
 ]
 
-export const ANALYTICS_SESSION_KEYS = ['rayern_signup_intent_sent']
+export const ANALYTICS_SESSION_KEYS = [
+  'rayern_signup_intent_sent',
+  'rayern:error-report-count',
+]
 
 // Keys older builds wrote for the removed marketing-attribution purpose.
 // They are deleted whenever a choice is saved, so no leftover record of

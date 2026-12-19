@@ -35,6 +35,12 @@ const workspace = read(
 const publicReview = read('src/pages/reviewPage/publicReviewPage.jsx')
 const review = read('src/pages/reviewPage/reviewPage.jsx')
 const deliverables = read('src/pages/deliverablesPage/deliverablesPage.jsx')
+const main = read('src/main.jsx')
+const landing = read('src/pages/LandingPage/LandingPage.jsx')
+const notificationSettings = read(
+  'src/pages/notificationSettingsPage/notificationSettingsPage.jsx',
+)
+const signup = read('src/pages/signupPage/signupPage.jsx')
 
 test('Quick Actions opens a modal instead of navigating to Add Client', () => {
   const buttonBlock = dashboard.slice(
@@ -199,4 +205,25 @@ test('a failed image upload is reported instead of silently dropped', () => {
 test('public review shows workspace branding only when the API sends it', () => {
   assert.match(publicReview, /workspaceBranding\?\.name/)
   assert.match(publicReview, /: 'Rayern'/)
+})
+
+test('signup uses the Rayern brand, not RATERN', () => {
+  assert.doesNotMatch(signup, /RATERN/)
+  assert.match(signup, /<strong>Rayern<\/strong>/)
+})
+
+test('notification settings do not pretend to save preferences', () => {
+  assert.doesNotMatch(notificationSettings, /preferences saved/i)
+  assert.match(notificationSettings, /cannot be saved/)
+  assert.match(notificationSettings, /not connected yet/)
+  assert.match(notificationSettings, /disabled/)
+  assert.doesNotMatch(notificationSettings, /<form\b/)
+})
+
+test('visit beacons use the mounted route surface, not an app default', () => {
+  assert.doesNotMatch(main, /recordVisit\(/)
+  assert.match(app, /location\.pathname !== '\/'/)
+  assert.match(app, /recordVisit\('app'\)/)
+  assert.match(landing, /recordVisit\('landing'\)/)
+  assert.match(landing, /analytics/)
 })

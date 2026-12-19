@@ -1,5 +1,5 @@
-import { lazy, Suspense } from 'react'
-import { Route, Routes } from 'react-router-dom'
+import { lazy, Suspense, useEffect } from 'react'
+import { Route, Routes, useLocation } from 'react-router-dom'
 import { Analytics } from '@vercel/analytics/react'
 import './app.css'
 
@@ -9,6 +9,7 @@ import RouteDataProviders from './components/routing/routeDataProviders/routeDat
 import CookieBanner from './components/consent/cookieBanner.jsx'
 import { useConsent } from './context/consentContext.jsx'
 import { DeliverableProvider } from './context/deliverableContext.jsx'
+import { recordVisit } from './utils/visitorMeasurement.js'
 
 const DashboardPage = lazy(() => import('./pages/dashboardPage/dashboardPage.jsx'))
 const ClientsPage = lazy(() => import('./pages/clientsPage/clientsPage.jsx'))
@@ -39,7 +40,6 @@ const NotificationSettingsPage = lazy(() => import('./pages/notificationSettings
 const AdminWaitlistPage = lazy(() => import('./pages/adminWaitlistPage/adminWaitlistPage.jsx'))
 const ActionCenterPage = lazy(() => import('./pages/actionCenterPage/actionCenterPage.jsx'))
 const FollowUpsPage = lazy(() => import('./pages/followUpsPage/followUpsPage.jsx'))
-const DeleteAccountPage = lazy(() => import('./pages/deleteAccountPage/deleteAccountPage.jsx'))
 const AccountDeletedPage = lazy(() => import('./pages/accountDeletedPage/accountDeletedPage.jsx'))
 const UnsubscribePage = lazy(() => import('./pages/unsubscribePage/unsubscribePage.jsx'))
 
@@ -47,6 +47,16 @@ import HomeRoute from './components/routing/homeRoute/homeRoute.jsx'
 
 function App() {
   const { analytics, status } = useConsent()
+  const location = useLocation()
+
+  // App-side visit beacon for every route except the landing page,
+  // which records its own "landing" surface after it mounts. The
+  // once-per-day guard lives in recordVisit; consent is required.
+  useEffect(() => {
+    if (analytics && location.pathname !== '/') {
+      recordVisit('app')
+    }
+  }, [analytics, location.pathname])
 
   return (
     <>
@@ -217,11 +227,6 @@ function App() {
         <Route
           path="/settings/notifications"
           element={<NotificationSettingsPage />}
-        />
-
-        <Route
-          path="/settings/delete-account"
-          element={<DeleteAccountPage />}
         />
 
         <Route

@@ -194,11 +194,11 @@ export default function WorkspaceSettingsPage() {
         currency: updated.currency ?? current.currency,
       }))
 
-      setToast('Workspace settings saved.')
+      setToast('Organisation settings saved.')
     } catch (requestError) {
       setToast(
         requestError?.message ||
-          'Unable to save workspace settings.'
+          'Unable to save organisation settings.'
       )
     } finally {
       setIsSaving(false)
@@ -235,15 +235,15 @@ export default function WorkspaceSettingsPage() {
 
       setToast(
         next
-          ? 'Workspace branding enabled.'
-          : 'Workspace branding disabled.',
+          ? 'Organisation branding enabled.'
+          : 'Organisation branding disabled.',
       )
     } catch (brandingError) {
       // The checkbox is controlled by server state, so a rejected
       // request simply leaves it showing the real value.
       setToast(
         brandingError?.message ||
-          'Unable to update workspace branding.',
+          'Unable to update organisation branding.',
       )
     } finally {
       setIsSavingBranding(false)
@@ -255,7 +255,7 @@ export default function WorkspaceSettingsPage() {
   }
 
   const handleDeleteWorkspace = () => {
-    setToast('Workspace deletion is not available yet.')
+    setToast('Organisation deletion is not available yet.')
   }
 
   const isLoading =
@@ -274,8 +274,8 @@ export default function WorkspaceSettingsPage() {
 
   return (
     <PageLayout
-      title="Workspace settings"
-      subtitle="Manage your workspace"
+      title="Organisation settings"
+      subtitle="Manage your organisation"
     >
       <PageSection>
         <div className={styles.page}>
@@ -290,7 +290,7 @@ export default function WorkspaceSettingsPage() {
 
               <div className={styles.identityCopy}>
                 <span className={styles.eyebrow}>
-                  Workspace
+                  Organisation
                 </span>
 
                 <h2>{workspaceName}</h2>
@@ -321,14 +321,14 @@ export default function WorkspaceSettingsPage() {
               <div className={styles.sectionHeader}>
                 <div>
                   <span className={styles.eyebrow}>
-                    Workspace identity
+                    Organisation identity
                   </span>
 
                   <h2>General information</h2>
 
                   <p>
                     Configure the basic information your
-                    workspace uses across Rayern.
+                    organisation uses across Rayern.
                   </p>
                 </div>
               </div>
@@ -336,7 +336,7 @@ export default function WorkspaceSettingsPage() {
               <div className={styles.formGrid}>
                 <div className={styles.field}>
                   <label htmlFor="name">
-                    Workspace name
+                    Organisation name
                   </label>
 
                   <input
@@ -344,19 +344,19 @@ export default function WorkspaceSettingsPage() {
                     name="name"
                     value={form.name}
                     onChange={change}
-                    placeholder="Your workspace name"
+                    placeholder="Your organisation name"
                     required
                   />
 
                   <span className={styles.helpText}>
                     This name appears throughout your
-                    workspace.
+                    organisation.
                   </span>
                 </div>
 
                 <div className={`${styles.field} ${styles.fullWidth}`}>
                   <label htmlFor="description">
-                    Workspace description
+                    Organisation description
                   </label>
 
                   <textarea
@@ -365,12 +365,12 @@ export default function WorkspaceSettingsPage() {
                     value={form.description}
                     onChange={change}
                     rows={4}
-                    placeholder="Describe your workspace"
+                    placeholder="Describe your organisation"
                   />
 
                   <span className={styles.helpText}>
                     A short description of what your
-                    workspace is used for.
+                    organisation is used for.
                   </span>
                 </div>
               </div>
@@ -390,14 +390,14 @@ export default function WorkspaceSettingsPage() {
               <div className={styles.sectionHeader}>
                 <div>
                   <span className={styles.eyebrow}>
-                    Workspace branding
+                    Organisation branding
                   </span>
 
                   <h2>Appearance</h2>
 
                   <p>
-                    Control how your workspace identity
-                    appears to clients.
+                    Your organisation&apos;s name and logo
+                    appear to clients on shared review pages.
                   </p>
                 </div>
               </div>
@@ -415,7 +415,7 @@ export default function WorkspaceSettingsPage() {
                     <strong>{workspaceName}</strong>
 
                     <span>
-                      Client workspace
+                      Client review
                     </span>
                   </div>
                 </div>
@@ -541,12 +541,12 @@ export default function WorkspaceSettingsPage() {
                   Client experience
                 </span>
 
-                <h2>Client-facing workspace</h2>
+                <h2>Client-facing experience</h2>
 
                 <p>
                   These preferences will eventually
                   control what clients see when interacting
-                  with your workspace.
+                  with your organisation.
                 </p>
               </div>
             </div>
@@ -572,13 +572,13 @@ export default function WorkspaceSettingsPage() {
                     />
 
                     <strong>
-                      Show workspace branding
+                      Show organisation branding
                     </strong>
                   </label>
 
                   <span>
-                    Display your workspace name on
-                    client-facing review pages.
+                    Display your organisation&apos;s name
+                    on shared review pages.
                   </span>
 
                   <span
@@ -587,14 +587,14 @@ export default function WorkspaceSettingsPage() {
                     }
                   >
                     {loadFailed
-                      ? "We couldn't load your workspace settings. Reload the page to check your plan."
+                      ? "We couldn't load your organisation settings. Reload the page to check your plan."
                       : isLoading
                       ? 'Checking your plan…'
                       : branding.available
                         ? branding.enabled
                           ? 'Enabled — included in your current plan.'
                           : 'Disabled — available in your current plan.'
-                        : 'Not included in your current plan. Workspace branding requires Business or Premium.'}
+                        : 'Not included in your current plan. Organisation branding requires Business or Premium.'}
                   </span>
                 </div>
 
@@ -642,10 +642,10 @@ export default function WorkspaceSettingsPage() {
                 Danger zone
               </span>
 
-              <h2>Delete workspace</h2>
+              <h2>Delete organisation</h2>
 
               <p>
-                Permanently delete this workspace and
+                Permanently delete this organisation and
                 all of its data. This action cannot be
                 undone.
               </p>
@@ -656,14 +656,14 @@ export default function WorkspaceSettingsPage() {
               type="button"
               onClick={handleDeleteWorkspace}
             >
-              Delete workspace
+              Delete organisation
             </button>
           </section>
         </div>
       </PageSection>
 
       <Toast
-        title="Workspace"
+        title="Organisation"
         message={toast}
         visible={Boolean(toast)}
         onClose={() => setToast('')}

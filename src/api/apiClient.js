@@ -1,6 +1,7 @@
 import {
   USER_KEY,
   SESSION_EXPIRED_EVENT,
+  EMAIL_VERIFICATION_REQUIRED_EVENT,
   clearStoredTokens,
   migrateLegacySessionKeys,
 } from '../utils/sessionKeys.js'
@@ -289,6 +290,14 @@ async function request(
 
     error.status = response.status
     error.code = apiError?.code || errorData?.code
+
+    // The verification grace period is over. The reminder modal
+    // listens for this and removes the dismiss option.
+    if (error.code === 'EMAIL_VERIFICATION_REQUIRED') {
+      window.dispatchEvent(
+        new CustomEvent(EMAIL_VERIFICATION_REQUIRED_EVENT),
+      )
+    }
     error.fields = apiError?.fields || errorData?.fields
     error.requestId = apiError?.requestId || null
 

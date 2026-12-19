@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, Check } from '@phosphor-icons/react'
+import { ArrowLeft, Check, Clock } from '@phosphor-icons/react'
 
 import PageLayout from '../../components/layout/pageLayout/pageLayout.jsx'
 import PageSection from '../../components/ui/pageSection/pageSection.jsx'
@@ -588,6 +588,27 @@ export default function BillingSettingsPage() {
                               />
 
                               {feature}
+                            </li>
+                          ))}
+
+                          {(plan.upcomingFeatures ?? []).map((feature) => (
+                            <li
+                              key={feature.name}
+                              className={styles.upcomingFeature}
+                            >
+                              <Clock
+                                size={13}
+                                weight="bold"
+                                aria-hidden="true"
+                              />
+
+                              <div className={styles.upcomingFeatureText}>
+                                <strong>{feature.name}</strong>
+
+                                <span className={styles.upcomingNote}>
+                                  {feature.availability || 'Coming soon'}
+                                </span>
+                              </div>
                             </li>
                           ))}
                         </ul>

@@ -222,6 +222,27 @@ export function AuthProvider({ children }) {
     }
   }
 
+  // Used by the verification screen: the verify endpoint returns a
+  // normal session, which is stored exactly like a sign-in.
+  const acceptSession = (result) => {
+    if (!result?.accessToken) {
+      throw new Error(
+        'Verification succeeded but no access token was returned.',
+      )
+    }
+
+    storeSession({
+      accessToken: result.accessToken,
+      user: result.user || null,
+      workspace: result.workspace || null,
+    })
+
+    return {
+      user: result.user || null,
+      workspace: result.workspace || null,
+    }
+  }
+
   const logout = async () => {
     try {
       if (getAccessToken()) {
@@ -244,6 +265,7 @@ export function AuthProvider({ children }) {
     isAuthenticated: Boolean(user),
     login,
     signup,
+    acceptSession,
     logout,
   }
 

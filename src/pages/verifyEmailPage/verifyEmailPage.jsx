@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowLeft } from '@phosphor-icons/react'
 
 import api from '../../api/apiClient.js'
+import { useAuth } from '../../context/authContext.jsx'
 
 import styles from '../loginPage/loginPage.module.css'
 
@@ -17,6 +18,7 @@ import styles from '../loginPage/loginPage.module.css'
 // stores it.
 export default function VerifyEmailPage() {
   const navigate = useNavigate()
+  const { acceptSession } = useAuth()
 
   const [searchParams] = useSearchParams()
 
@@ -42,7 +44,11 @@ export default function VerifyEmailPage() {
 
     api
       .post('/auth/verify-email', { token })
-      .then(() => {
+      .then((response) => {
+        // The verified token opens a normal session, so the user lands
+        // inside the app already signed in.
+        acceptSession(response?.data || response)
+
         if (active) {
           setStatus('verified')
         }
@@ -62,7 +68,7 @@ export default function VerifyEmailPage() {
     return () => {
       active = false
     }
-  }, [token])
+  }, [token, acceptSession])
 
   const handleResend = async (event) => {
     event.preventDefault()
@@ -126,12 +132,12 @@ export default function VerifyEmailPage() {
 
             <h1>
               Confirm your email
-              <span> to unlock your workspace.</span>
+              <span> to secure your account.</span>
             </h1>
 
             <p>
-              Verification proves the address belongs to you
-              and unlocks the rest of onboarding.
+              Verification proves the address belongs to you.
+              You can keep using Rayern while you wait.
             </p>
           </div>
 
@@ -171,15 +177,15 @@ export default function VerifyEmailPage() {
                   <span className={styles.eyebrow}>Email verified</span>
                   <h2>You are all set</h2>
                   <p>
-                    Your email address is confirmed. Sign in to continue
-                    setting up your workspace.
+                    Your email address is confirmed. You are signed in and
+                    ready to continue.
                   </p>
                 </div>
 
                 <button
                   className={styles.submitButton}
                   type="button"
-                  onClick={() => navigate('/', { replace: true })}
+                  onClick={() => navigate('/dashboard', { replace: true })}
                 >
                   Continue to Rayern
                 </button>
